@@ -1,0 +1,266 @@
+{
+ "total_params": 26388641280,
+ "groups": {
+  "other": 244224,
+  "embeddings": 926318592,
+  "attention": 654329856,
+  "experts": 24461180928,
+  "quant_meta": 0,
+  "controllers": 28311552,
+  "vision": 318256128
+ },
+ "active_group_1pass": {
+  "experts": 1528823808.0,
+  "attention": 654329856,
+  "controllers": 0,
+  "embeddings": 926318592,
+  "vision": 318256128,
+  "other": 244224
+ },
+ "per_pass_active": 1119888384.0,
+ "active_by_pass": {
+  "1": 3427972608.0,
+  "2": 4547860992.0,
+  "3": 5667749376.0,
+  "4": 6787637760.0,
+  "5": 7907526144.0
+ },
+ "layer_applications_by_pass": {
+  "1": 24,
+  "2": 36,
+  "3": 48,
+  "4": 60,
+  "5": 72
+ },
+ "bytes_by_precision": {
+  "F32": 970752,
+  "BF16": 3854435328,
+  "NVFP4": 10192158720,
+  "量化 scale": 1401442464,
+  "MXFP8": 4076863488
+ },
+ "total_bytes": 19525870752,
+ "layers": [
+  {
+   "layer": 0,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 1,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 2,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 3,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 4,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 5,
+   "experts": 1019215872,
+   "attention": 27390464,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "global"
+  },
+  {
+   "layer": 6,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 7,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 8,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 9,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 10,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 11,
+   "experts": 1019215872,
+   "attention": 27390464,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "global"
+  },
+  {
+   "layer": 12,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 13,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 14,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 15,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 16,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "local"
+  },
+  {
+   "layer": 17,
+   "experts": 1019215872,
+   "attention": 27390464,
+   "controllers": 2359296,
+   "precision": "NVFP4",
+   "looped": true,
+   "attn": "global"
+  },
+  {
+   "layer": 18,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 19,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "NVFP4",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 20,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "MXFP8",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 21,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "MXFP8",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 22,
+   "experts": 1019215872,
+   "attention": 27238400,
+   "controllers": 0,
+   "precision": "MXFP8",
+   "looped": false,
+   "attn": "local"
+  },
+  {
+   "layer": 23,
+   "experts": 1019215872,
+   "attention": 27390464,
+   "controllers": 0,
+   "precision": "MXFP8",
+   "looped": false,
+   "attn": "global"
+  }
+ ],
+ "card_claims": {
+  "total": 26400000000.0,
+  "active_1pass": 3400000000.0,
+  "per_pass": 1000000000.0
+ }
+}

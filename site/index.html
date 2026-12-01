@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>TML varloop 圖解</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：一欄好讀的內文（約 40 個全形字寬），圖表與示意圖向外放寬到整個頁寬 */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #131722;
+  --ink-2: #566070;
+  --line: #e1e5eb;
+  --axis: #b9c0ca;
+  --mute-mark: #c3c9d2;
+  --accent: #257de0;          /* 迴圈、資料主色（藍） */
+  --accent-ink: #1757ac;      /* 連結與強調文字 */
+  --accent-soft: #cce3fd;
+  --accent-wash: #e6f0fd;
+  --s2: #f47230;              /* 第二個類別色（橘） */
+  --neg: #ec4647;             /* 發散圖的負向端 */
+  --h0: #eef4fc; --h1: #cce3fd; --h2: #9dc8f7; --h3: #6aabf1; --h4: #338ced; --h5: #1b64be; --h6: #0e3d7e;
+  --hi0: #131722; --hi1: #131722; --hi2: #131722; --hi3: #131722; --hi4: #131722; --hi5: #ffffff; --hi6: #ffffff;
+  --tip-bg: #131722; --tip-ink: #f3f5f8; --tip-ink-2: #aab3c0;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --measure: 41rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d0f13; --surface: #171a20; --ink: #eceef2; --ink-2: #9aa3b0; --line: #2a2f38; --axis: #474d58;
+    --mute-mark: #4a505b; --accent: #338ced; --accent-ink: #84b9f3; --accent-soft: #1b3f6e; --accent-wash: #16263c;
+    --s2: #e76624; --neg: #eb6263;
+    --h0: #1c222b; --h1: #0e3d7e; --h2: #1757ac; --h3: #2370cd; --h4: #519ced; --h5: #9dc8f7; --h6: #cce3fd;
+    --hi0: #eceef2; --hi1: #eceef2; --hi2: #eceef2; --hi3: #ffffff; --hi4: #0d0f13; --hi5: #0d0f13; --hi6: #0d0f13;
+    --tip-bg: #eceef2; --tip-ink: #131722; --tip-ink-2: #566070;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0f13; --surface: #171a20; --ink: #eceef2; --ink-2: #9aa3b0; --line: #2a2f38; --axis: #474d58;
+  --mute-mark: #4a505b; --accent: #338ced; --accent-ink: #84b9f3; --accent-soft: #1b3f6e; --accent-wash: #16263c;
+  --s2: #e76624; --neg: #eb6263;
+  --h0: #1c222b; --h1: #0e3d7e; --h2: #1757ac; --h3: #2370cd; --h4: #519ced; --h5: #9dc8f7; --h6: #cce3fd;
+  --hi0: #eceef2; --hi1: #eceef2; --hi2: #eceef2; --hi3: #ffffff; --hi4: #0d0f13; --hi5: #0d0f13; --hi6: #0d0f13;
+  --tip-bg: #eceef2; --tip-ink: #131722; --tip-ink-2: #566070;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.8; }
+.page {
+  max-width: 66rem; margin: 0 auto; padding-block: 3rem 5rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 4.5rem;
+}
+a { color: var(--accent-ink); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--accent-wash); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* 刊頭 */
+.mast { display: flex; flex-direction: column; gap: 1.4rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-2); overflow-wrap: anywhere; }
+h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 5.4vw, 3.5rem); line-height: 1.18; letter-spacing: -0.01em; margin: 0; text-wrap: balance; max-width: 18em; }
+h1 .loop-word { color: var(--accent-ink); }
+.lede { font-size: 1.12rem; max-width: var(--measure); margin: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.1rem 1.6rem; margin: 0; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.facts div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.facts dt { font-size: 0.78rem; color: var(--ink-2); letter-spacing: 0.04em; }
+.facts dd { margin: 0; font-weight: 500; line-height: 1.5; }
+.toc { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.9rem; }
+
+/* 章節 */
+section { display: flex; flex-direction: column; gap: 1.5rem; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 3.2vw, 2rem); line-height: 1.3; margin: 0; text-wrap: balance; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 0.6rem 0 0; line-height: 1.5; }
+.prose { max-width: var(--measure); display: flex; flex-direction: column; gap: 1rem; }
+.prose p, .prose ol, .prose ul { margin: 0; }
+.prose li + li { margin-top: 0.55rem; }
+.prose ol, .prose ul { padding-left: 1.3rem; }
+.formula { font-family: var(--font-mono); font-size: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; white-space: nowrap; }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; min-width: 0; }
+figcaption, .note { font-size: 0.86rem; color: var(--ink-2); max-width: var(--measure); line-height: 1.7; }
+.fig-title { font-weight: 700; font-size: 1rem; line-height: 1.5; }
+.fig-sub { font-size: 0.86rem; color: var(--ink-2); line-height: 1.6; }
+.fig-head { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 0.9rem; }
+.scroll-x { overflow-x: auto; }
+svg text { font-family: var(--font-body); fill: var(--ink-2); font-size: 12px; }
+svg .t-ink { fill: var(--ink); }
+svg .t-mono { font-family: var(--font-mono); font-size: 9px; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.84rem; color: var(--ink-2); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.key-line { width: 18px; height: 0; border-top: 2px solid var(--c); }
+.key-line.is-dash { border-top-style: dashed; }
+.key-box { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.key-box.is-outline { background: transparent; border: 1.5px solid var(--c); }
+
+/* 迴圈示意圖 */
+.loop-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
+.loop-controls label { font-weight: 700; }
+.stepper { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--bg); }
+.stepper button { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-family: var(--font-display); font-weight: 700; width: 2.6rem; height: 2.4rem; cursor: pointer; }
+.stepper button[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+.stepper button:hover:not([aria-pressed="true"]) { background: var(--accent-wash); }
+.loop-svg { min-width: 640px; width: 100%; height: auto; display: block; }
+.lp-flow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.lp-flow-head { fill: var(--ink); }
+.lp-msg { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.lp-msg-head { fill: var(--accent); }
+.lp-cell { fill: var(--bg); stroke: var(--axis); stroke-width: 1; }
+.lp-cell.is-global { fill: var(--ink-2); stroke: var(--ink-2); }
+.lp-cell.is-core { fill: var(--accent-soft); stroke: var(--accent); }
+.lp-cell.is-core.is-global { fill: var(--accent); }
+.lp-cell.is-off { fill: none; stroke: var(--line); }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem 1.5rem; margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.readouts div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.readouts dt { font-size: 0.8rem; color: var(--ink-2); line-height: 1.5; }
+.readouts dd { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.readouts dd small { font-family: var(--font-body); font-size: 0.8rem; font-weight: 400; color: var(--ink-2); }
+.loop-status { font-size: 0.88rem; color: var(--ink-2); min-height: 1.6em; }
+
+/* 抽樣比例 */
+.ratio { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; align-items: end; height: 190px; max-width: 26rem; }
+.ratio-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.3rem; height: 100%; }
+.ratio-bar { width: min(100%, 24px); background: var(--accent); border-radius: 4px 4px 0 0; }
+.ratio-val { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; }
+.ratio-x { font-size: 0.82rem; color: var(--ink-2); border-top: 1px solid var(--axis); width: 100%; text-align: center; padding-top: 0.3rem; }
+
+/* 表格 */
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.5rem 0.75rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+thead th { font-size: 0.8rem; font-weight: 500; color: var(--ink-2); border-bottom-color: var(--axis); }
+tbody th { font-weight: 400; }
+tr.cat-row th { font-weight: 700; padding-top: 1.1rem; }
+td small, th small { color: var(--ink-2); font-size: 0.8rem; }
+
+/* 橫條 */
+.bars { display: flex; flex-direction: column; gap: 0.55rem; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 4.2rem; gap: 0.2rem 0.8rem; align-items: center; }
+.bar-name { font-size: 0.86rem; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.bar-name small { color: var(--ink-2); font-size: 0.76rem; }
+.bar-track { height: 12px; display: flex; min-width: 0; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar-fill.is-light { background: var(--h2); }
+.bar-val { font-family: var(--font-display); font-size: 0.88rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.bar-row:hover .bar-fill { filter: brightness(1.12); }
+.bars.is-pair .bar-track { flex-direction: column; height: auto; gap: 2px; }
+.bars.is-pair .bar-line { display: flex; align-items: center; gap: 0.5rem; height: 12px; }
+.bars.is-pair .bar-line span { font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.bars.is-pair .bar-row { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
+.bars.is-div .bar-track { display: grid; grid-template-columns: 1fr 1fr; }
+.bars.is-div .bar-half { display: flex; height: 100%; }
+.bars.is-div .bar-half.is-neg { justify-content: flex-end; border-right: 1px solid var(--axis); }
+.bars.is-div .bar-half.is-neg .bar-fill { background: var(--neg); border-radius: 4px 0 0 4px; }
+@media (max-width: 560px) {
+  .bar-row, .bars.is-pair .bar-row { grid-template-columns: minmax(0, 1fr) 4.2rem; }
+  .bar-name { grid-column: 1 / -1; }
+  .bars.is-pair .bar-row { grid-template-columns: minmax(0, 1fr); }
+}
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem; }
+.multiples .panel { padding: 1rem; }
+
+/* 探索器 */
+.picker { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
+.picker label { font-weight: 700; }
+select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--axis); border-radius: 8px; padding: 0.4rem 0.6rem; max-width: 100%; min-width: 0; }
+
+/* 熱圖 */
+.heat { border-collapse: separate; border-spacing: 2px; width: auto; min-width: 100%; }
+.heat th, .heat td { border: 0; padding: 0.45rem 0.4rem; text-align: center; min-width: 2.6rem; }
+.heat thead th, .heat tbody th { font-size: 0.8rem; color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+.heat tbody th { text-align: right; padding-right: 0.7rem; }
+.heat td { border-radius: 4px; font-family: var(--font-display); font-weight: 700; font-size: 0.86rem; cursor: default; }
+.heat td:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+.heat .is-plain { background: var(--bg); color: var(--ink); font-weight: 500; }
+.heat-axis { font-size: 0.8rem; color: var(--ink-2); }
+.heat tr.is-untrained th::after { content: " *"; }
+
+details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+summary { cursor: pointer; padding: 0.9rem 1.25rem; font-weight: 700; }
+details > .scroll-x, details > .detail-body { padding: 0 1.25rem 1.25rem; }
+pre { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 8px; padding: 0.9rem 1rem; }
+
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--tip-bg); color: var(--tip-ink); border-radius: 8px; padding: 0.55rem 0.7rem; font-size: 0.82rem; line-height: 1.5; max-width: 18rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.tip-title { font-weight: 700; margin-bottom: 0.2rem; }
+.tip-row { display: flex; align-items: center; gap: 0.45rem; }
+.tip-key { width: 12px; height: 0; border-top: 2px solid var(--c); flex: none; }
+.tip-val { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tip-label { color: var(--tip-ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-top: 1.5rem; font-size: 0.88rem; color: var(--ink-2); display: flex; flex-direction: column; gap: 0.6rem; }
+footer ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+footer li { overflow-wrap: anywhere; }
+</style>
+
+<div class="page">
+  <header class="mast">
+    <div class="eyebrow">thinkingmachines/TML-d24-varloop-research</div>
+    <h1>同一組權重，中間要<span class="loop-word">繞幾圈</span>可以自己選</h1>
+    <p class="lede">Thinking Machines Lab 在 2026 年 11 月 20 日釋出 TML-d24-varloop-research。它是一個 24 層的多模態模型，中間 12 層可以重複執行，重複幾次在推論時才決定。這一頁整理模型卡的說明與評測數字，從權重檔驗算參數量，讀 llama.cpp 的實作弄清楚迴圈怎麼接，最後在一台 DGX Spark 上用 1 到 6 圈各跑一輪。</p>
+    <dl class="facts">
+      <div><dt>參數量</dt><dd>26.4B，每個 token 動用 3.4B 起</dd></div>
+      <div><dt>可重複的層</dt><dd>第 6–17 層，訓練時用 1–5 圈</dd></div>
+      <div><dt>輸入與輸出</dt><dd>文字與影像進，文字出；context 上限 1M tokens</dd></div>
+      <div><dt>授權</dt><dd>Apache 2.0，只提供開放權重，沒有 API</dd></div>
+      <div><dt>定位</dt><dd>研究用。正式使用官方建議選 Inkling 2 Mini</dd></div>
+    </dl>
+    <nav class="toc" aria-label="章節">
+      <a href="#loop">迴圈怎麼運作</a>
+      <a href="#train">訓練時怎麼抽圈數</a>
+      <a href="#params">參數量驗算</a>
+      <a href="#bench">官方評測</a>
+      <a href="#spark">DGX Spark 實測</a>
+      <a href="#notes">使用前要知道的事</a>
+    </nav>
+  </header>
+
+  <section id="loop">
+    <h2>迴圈怎麼運作</h2>
+    <div class="prose">
+      <p>一般的 transformer 每一層各有一組權重，資料從第一層走到最後一層就結束。這個模型把 24 層分成三段：前段 6 層、中段 12 層、後段 6 層，中段可以用同一組權重跑不只一次。它的對照組 Inkling 2 Mini 固定跑 3 圈；這個研究版在訓練時就讓圈數變動，所以同一份權重可以拿來比較多繞一圈到底多了什麼。</p>
+    </div>
+    <figure>
+      <div class="panel">
+        <div class="loop-controls">
+          <label id="passes-label">迴圈數</label>
+          <div class="stepper" id="passes" role="group" aria-labelledby="passes-label"></div>
+          <div class="loop-status" id="loop-status"></div>
+        </div>
+        <div class="scroll-x"><svg class="loop-svg" id="loop-svg" role="img" aria-label="前段、中段、後段的資料流示意圖"></svg></div>
+        <div class="legend" style="margin: 0.4rem 0 1rem">
+          <span><i class="key-line" style="--c: var(--ink)"></i>資料流</span>
+          <span><i class="key-line" style="--c: var(--accent)"></i>上一圈傳來的訊息</span>
+          <span><i class="key-box" style="--c: var(--accent)"></i>全域注意力層</span>
+          <span><i class="key-box is-outline" style="--c: var(--accent)"></i>區域注意力層（視窗 1024 tokens）</span>
+        </div>
+        <dl class="readouts" id="loop-readouts"></dl>
+      </div>
+      <figcaption>切換圈數看資料怎麼流。層的編號與全域注意力層的位置（第 5、11、17、23 層）來自 <code>config.json</code>；跨圈訊息的接法來自 llama.cpp 的實作。</figcaption>
+    </figure>
+    <div class="prose">
+      <h3>每一圈都從前段的輸出重新開始</h3>
+      <p>直覺上，迴圈是把中段的輸出再餵回中段的輸入。llama.cpp 的實作顯示這個模型的做法不同（模型卡沒有寫這一段）：</p>
+      <ol>
+        <li><strong>每一圈的起點相同。</strong>每一圈都拿前段（第 0–5 層）的輸出當輸入，從第 6 層重新跑到第 17 層。</li>
+        <li><strong>上一圈的結果變成訊息。</strong>從第 2 圈起，中段每一層會收到 4 則訊息。訊息的來源是上一圈在各區塊邊界留下的狀態和上一圈的最終輸出，用學到的 query 向量做加權平均，等於對「深度」做一次注意力。</li>
+        <li><strong>訊息經過閘門才混進來。</strong>4 則訊息分別對應注意力的 query、key、value 輸入，以及前饋層的輸入，混合方式如下。</li>
+      </ol>
+      <div class="formula">新輸入 = (1 − forget) × 原輸入 + gain × 訊息</div>
+      <p><code>forget</code> 與 <code>gain</code> 是把原輸入和訊息接在一起，經過 rank 64 的低秩投影再取 tanh 算出來的。這就是 <code>config.json</code> 裡 <code>gate_rank: 64</code> 的用途，對應權重檔中只出現在第 6–17 層的 <code>controllers.*</code>。第 1 圈沒有上一圈，所以不經過閘門。</p>
+      <p>最後一圈的輸出交給後段（第 18–23 層）產生下一個 token。另外每一圈有自己的 KV cache，所以圈數越多，除了算得慢，長 context 佔的記憶體也跟著增加。</p>
+    </div>
+  </section>
+
+  <section id="train">
+    <h2>訓練時怎麼抽圈數</h2>
+    <div class="prose">
+      <p>這個模型的預訓練和第一階段 midtraining 與 Inkling 2 Mini 共用。之後的 midtraining 改成每次隨機用 1 到 5 圈，抽樣比例是 1:2:6:2:1，最後的 post-training 只用 3 圈。</p>
+    </div>
+    <figure>
+      <div class="panel">
+        <div class="fig-head"><div class="fig-title">midtraining 後半段各圈數被抽中的機率</div></div>
+        <div class="ratio" id="ratio"></div>
+      </div>
+    </figure>
+    <div class="prose">
+      <p>3 圈佔了一半的抽樣，後面又單獨用 3 圈做 post-training。模型卡因此提醒兩件事：其他圈數的成績可能低估了「專門用那個圈數訓練」所能達到的水準，以及 3 圈以外的行為可能不穩定。</p>
+    </div>
+  </section>
+
+  <section id="params">
+    <h2>參數量驗算</h2>
+    <div class="prose">
+      <p>模型卡給了三個數字：總參數 26.4B、每個 token 動用（active）3.4B、每多一圈約多 1.0B。safetensors 檔的開頭記錄了每個張量的形狀與型別，只要讀前 148KB 就能自己算一次，不必下載 20GB 的權重。</p>
+    </div>
+    <figure>
+      <div class="panel scroll-x">
+        <table id="claims">
+          <thead><tr><th>項目</th><th>模型卡</th><th>由張量形狀計算</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <figcaption>前兩項吻合。第三項算出來比模型卡的「約 1.0B」高一些：這裡把中段 12 層的注意力權重、每層被選中的 8 個 expert 和 controller 都算進去，官方的算法沒有公開。</figcaption>
+    </figure>
+    <div class="two-col">
+      <figure>
+        <div class="panel">
+          <div class="fig-head">
+            <div class="fig-title">參數放在哪裡，每個 token 又用到多少</div>
+            <div class="fig-sub">1 圈時的數字，單位 B（十億）</div>
+          </div>
+          <div class="legend" style="margin-bottom: 0.9rem">
+            <span><i class="key-box" style="--c: var(--h2)"></i>全部參數</span>
+            <span><i class="key-box" style="--c: var(--accent)"></i>每個 token 動用</span>
+          </div>
+          <div class="bars is-pair" id="group-bars"></div>
+        </div>
+        <figcaption>差距來自 Mixture-of-Experts：每層有 128 個 expert，每個 token 只走其中 8 個。expert 佔了全部參數的 93%，每個 token 只碰到其中十六分之一。</figcaption>
+      </figure>
+      <figure>
+        <div class="panel">
+          <div class="fig-head">
+            <div class="fig-title">19.5GB 的檔案由哪些精度組成</div>
+            <div class="fig-sub">單位 GB</div>
+          </div>
+          <div class="bars" id="byte-bars"></div>
+        </div>
+        <figcaption>expert 權重直接用低位元格式儲存：第 0–19 層是 NVFP4（4 bit），第 20–23 層是 MXFP8（8 bit），其餘是 BF16。模型卡說這就是訓練時使用的精度，不需要再量化，所以 26.4B 參數只佔約 20GB。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="bench">
+    <h2>官方評測：多繞幾圈換到什麼</h2>
+    <div class="prose">
+      <p>模型卡列了 53 項評測，每一項都用 1 到 5 圈各跑一次。下面把每項成績換算成「3 圈成績的百分比」，不同量尺的評測才能放在一起看。灰線是個別評測，藍線是該類別的中位數。</p>
+    </div>
+    <figure>
+      <div class="legend">
+        <span><i class="key-line" style="--c: var(--accent)"></i>類別中位數</span>
+        <span><i class="key-line" style="--c: var(--mute-mark)"></i>個別評測（游標移上去看名稱）</span>
+      </div>
+      <div class="multiples" id="multiples"></div>
+      <figcaption>安全類的「Destructive actions」是越低越好，沒有畫進這組圖，數字在最下面的完整表格。</figcaption>
+    </figure>
+    <div class="prose" id="bench-findings"></div>
+
+    <div class="two-col">
+      <figure>
+        <div class="panel">
+          <div class="fig-head">
+            <div class="fig-title">最依賴迴圈的 12 項</div>
+            <div class="fig-sub">只跑 1 圈時，還剩 3 圈成績的幾成</div>
+          </div>
+          <div class="bars" id="retain-low"></div>
+        </div>
+      </figure>
+      <figure>
+        <div class="panel">
+          <div class="fig-head">
+            <div class="fig-title">幾乎不受影響的 12 項</div>
+            <div class="fig-sub">只跑 1 圈時，還剩 3 圈成績的幾成</div>
+          </div>
+          <div class="bars" id="retain-high"></div>
+        </div>
+      </figure>
+    </div>
+    <div class="prose">
+      <p>左邊幾乎都是要連續做很多步的任務：改一整個程式庫、在超長 context 裡找東西、解抽象推理題。右邊是拒答有害請求、讀圖表、認文件這類看一眼就能回答的任務。事實查詢類的變動也小，例如 SimpleQA Verified 在 1 圈是 6.3%、3 圈是 7.3%：多繞幾圈不會讓模型多知道什麼。</p>
+    </div>
+
+    <figure>
+      <div class="panel">
+        <div class="picker">
+          <label for="bench-pick">逐項查看</label>
+          <select id="bench-pick"></select>
+        </div>
+        <div id="explorer" style="margin-top: 0.8rem"></div>
+        <div class="legend">
+          <span><i class="key-line" style="--c: var(--accent)"></i>TML-d24-varloop-research</span>
+          <span><i class="key-line is-dash" style="--c: var(--ink-2)"></i><span id="explorer-ref">Inkling 2 Mini（固定 3 圈）</span></span>
+        </div>
+      </div>
+    </figure>
+
+    <div class="prose">
+      <h3>和固定 3 圈的 Inkling 2 Mini 比</h3>
+      <p id="inkling-text"></p>
+    </div>
+    <figure>
+      <div class="panel">
+        <div class="fig-head">
+          <div class="fig-title">同樣跑 3 圈時，兩個模型差距最大的評測</div>
+          <div class="fig-sub">TML-d24-varloop-research 減 Inkling 2 Mini，單位為百分點</div>
+        </div>
+        <div class="legend" style="margin-bottom: 0.9rem">
+          <span><i class="key-box" style="--c: var(--neg)"></i>Inkling 2 Mini 較高</span>
+          <span><i class="key-box" style="--c: var(--accent)"></i>varloop 較高</span>
+        </div>
+        <div class="bars is-div" id="inkling-bars"></div>
+      </div>
+      <figcaption>模型卡特別提醒：兩個模型後段的訓練不同，不建議直接比較。這張圖只用來說明差異的方向並不一致。</figcaption>
+    </figure>
+
+    <details>
+      <summary>完整評測表（53 項）</summary>
+      <div class="scroll-x"><table id="full-table"></table></div>
+    </details>
+  </section>
+
+  <section id="spark">
+    <h2>DGX Spark 實測：1 到 6 圈各跑一輪</h2>
+    <div class="prose" id="spark-intro"></div>
+    <div id="spark-body" style="display: flex; flex-direction: column; gap: 1.5rem"></div>
+  </section>
+
+  <section id="notes">
+    <h2>使用前要知道的事</h2>
+    <div class="prose">
+      <ul>
+        <li><strong>這是研究用模型。</strong>模型卡明說它沒有為部署仔細調校，不建議用在正式或面向使用者的產品；要上線請用 Inkling 2 Mini。</li>
+        <li><strong>3 圈以外的行為可能不穩定。</strong>訓練時 3 圈佔絕大多數，其他圈數的成績是下限的參考，不代表專門訓練能到的水準。</li>
+        <li><strong>硬體需求是 32GB 以上的 GPU 或 unified memory。</strong>官方舉例 DGX Spark、RTX 5090、32GB 以上的 Apple silicon Mac。記憶體不夠時可以用 llama.cpp 搭配 GGUF 量化版。</li>
+        <li><strong>圈數怎麼設定看執行環境。</strong>llama.cpp 的 GGUF 版是載入模型時指定，範圍 1 到 6，載入後不能改。</li>
+        <li><strong>本頁的實測是小規模的。</strong>題目是自編的合成題，每格只有少量題數，用的是 Q8_0 量化版而非原生 checkpoint。它可以說明趨勢，不能取代官方評測。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div>資料來源</div>
+    <ul id="sources"></ul>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script type="application/json" id="data">{"repo":"thinkingmachines/TML-d24-varloop-research","revision":"422ff4f8301c1e26ffbc3ec999a16f4bb450e78c","benchmarks":{"source":"https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8301c1e26ffbc3ec999a16f4bb450e78c/README.md","passes":[1,2,3,4,5],"categories":[{"name":"Agentic Coding","benchmarks":[{"name":"DeepSWE v1.1","variant":"mini-swe-agent v2.4.6","unit":"%","lower_is_better":false,"inkling2mini":48.2,"varloop":[0.7,28.3,47.4,46.9,48.2]},{"name":"SWEBench Pro v2 (Hard)","variant":"mini-swe-agent v2.4.6","unit":"%","lower_is_better":false,"inkling2mini":77.9,"varloop":[39.7,69.1,78.9,76.0,78.4]},{"name":"SWEBench Multilingual","variant":"bash only","unit":"%","lower_is_better":false,"inkling2mini":73.7,"varloop":[40.8,68.5,71.8,72.8,72.0]},{"name":"SWEBench Verified","variant":"bash only","unit":"%","lower_is_better":false,"inkling2mini":79.2,"varloop":[56.3,76.5,78.7,79.3,79.6]},{"name":"SWEBench Multimodal v2","variant":"mini-swe-agent (vals)","unit":"%","lower_is_better":false,"inkling2mini":37.9,"varloop":[23.1,32.9,34.8,35.4,36.0]},{"name":"PMPP-Hard (AUC, 0–10h)","variant":"pi v0.83.0","unit":"AUC","lower_is_better":false,"inkling2mini":455.8,"varloop":[49.5,315.3,401.8,437.2,424.0]}]},{"name":"Agentic Search, Tool Use, and Knowledge Work","benchmarks":[{"name":"BrowseComp","variant":"original, no context management","unit":"%","lower_is_better":false,"inkling2mini":76.0,"varloop":[29.4,53.8,65.7,69.4,71.0]},{"name":"DeepSearchQA","variant":"with compaction","unit":"%","lower_is_better":false,"inkling2mini":85.3,"varloop":[58.5,74.8,78.9,83.4,83.0]},{"name":"MCP Atlas","variant":"Public","unit":"%","lower_is_better":false,"inkling2mini":82.7,"varloop":[70.0,77.6,79.4,79.7,80.0]},{"name":"JobBench","variant":"","unit":"%","lower_is_better":false,"inkling2mini":49.6,"varloop":[22.8,55.1,63.8,61.8,63.3]},{"name":"EnterpriseOps-Gym","variant":"LangChain ReAct loop","unit":"%","lower_is_better":false,"inkling2mini":36.7,"varloop":[25.7,34.4,36.6,36.5,37.6]},{"name":"Diligence Bench","variant":"Loop","unit":"%","lower_is_better":false,"inkling2mini":31.7,"varloop":[16.1,22.2,27.9,29.4,32.3]}]},{"name":"Vision Interpretation and Creation","benchmarks":[{"name":"GDP.pdf","variant":"","unit":"%","lower_is_better":false,"inkling2mini":16.8,"varloop":[4.6,11.2,19.6,18.0,20.0]},{"name":"PerceptionBench","variant":"","unit":"%","lower_is_better":false,"inkling2mini":57.5,"varloop":[45.5,51.3,53.9,53.7,52.7]},{"name":"MMMU Pro","variant":"Standard 10","unit":"%","lower_is_better":false,"inkling2mini":74.9,"varloop":[63.6,69.8,71.4,72.1,73.2]},{"name":"OmniDocBench v1.6","variant":"","unit":"%","lower_is_better":false,"inkling2mini":92.8,"varloop":[86.6,90.5,92.1,91.8,92.5]},{"name":"BabyVision","variant":"original","unit":"%","lower_is_better":false,"inkling2mini":53.4,"varloop":[32.7,44.9,50.3,50.3,49.2]},{"name":"BabyVision","variant":"with Python","unit":"%","lower_is_better":false,"inkling2mini":88.8,"varloop":[67.2,84.1,88.9,88.8,89.5]},{"name":"ScreenSpot Pro","variant":"original","unit":"%","lower_is_better":false,"inkling2mini":76.5,"varloop":[54.4,66.0,72.0,73.4,73.1]},{"name":"ScreenSpot Pro","variant":"with Python","unit":"%","lower_is_better":false,"inkling2mini":87.7,"varloop":[80.7,86.5,87.7,87.2,88.1]},{"name":"Charxiv RQ","variant":"original","unit":"%","lower_is_better":false,"inkling2mini":80.6,"varloop":[75.0,78.3,79.9,79.2,80.4]},{"name":"Charxiv RQ","variant":"with Python","unit":"%","lower_is_better":false,"inkling2mini":88.3,"varloop":[84.7,87.7,87.6,89.3,87.9]},{"name":"Chartography","variant":"original","unit":"%","lower_is_better":false,"inkling2mini":22.1,"varloop":[14.5,17.8,21.6,21.4,22.6]},{"name":"Chartography","variant":"with Python","unit":"%","lower_is_better":false,"inkling2mini":72.5,"varloop":[49.1,69.1,72.3,73.7,72.3]},{"name":"ZeroBench (main)","variant":"original","unit":"%","lower_is_better":false,"inkling2mini":17.0,"varloop":[9.0,13.0,19.0,18.0,17.0]},{"name":"ZeroBench (main)","variant":"with Python","unit":"%","lower_is_better":false,"inkling2mini":34.0,"varloop":[16.0,31.0,40.0,35.0,37.0]},{"name":"Humanity’s Sixth Sense","variant":"","unit":"%","lower_is_better":false,"inkling2mini":23.8,"varloop":[22.4,24.8,25.5,26.5,27.0]},{"name":"MathVision","variant":"","unit":"%","lower_is_better":false,"inkling2mini":89.0,"varloop":[74.8,84.9,86.6,87.8,88.1]},{"name":"MuirBench","variant":"","unit":"%","lower_is_better":false,"inkling2mini":77.5,"varloop":[73.6,76.1,77.1,76.4,77.8]},{"name":"BVB","variant":"","unit":"%","lower_is_better":false,"inkling2mini":68.4,"varloop":[58.1,64.4,68.5,69.2,69.5]}]},{"name":"Reasoning, Knowledge, and Epistemics","benchmarks":[{"name":"HLE-Diamond","variant":"","unit":"%","lower_is_better":false,"inkling2mini":15.2,"varloop":[6.3,8.5,9.5,9.7,11.1]},{"name":"HLE (text only)","variant":"","unit":"%","lower_is_better":false,"inkling2mini":30.7,"varloop":[10.5,20.0,24.9,25.4,25.9]},{"name":"GPQA Diamond","variant":"","unit":"%","lower_is_better":false,"inkling2mini":86.6,"varloop":[69.6,79.2,84.2,81.9,83.1]},{"name":"Apex 2025","variant":"","unit":"%","lower_is_better":false,"inkling2mini":34.4,"varloop":[3.1,10.4,19.8,15.6,18.8]},{"name":"ComplexConstraints v1.1","variant":"openhands v1.45.0","unit":"%","lower_is_better":false,"inkling2mini":33.4,"varloop":[4.5,26.0,37.9,39.6,38.9]},{"name":"SimpleQA Verified","variant":"","unit":"%","lower_is_better":false,"inkling2mini":8.4,"varloop":[6.3,6.5,7.3,6.8,6.7]},{"name":"AA-Omniscience v1.1 (Public)","variant":"accuracy","unit":"%","lower_is_better":false,"inkling2mini":21.3,"varloop":[15.5,16.3,18.4,18.0,17.4]},{"name":"AA-Omniscience v1.1 (Public)","variant":"non-hallucination rate","unit":"%","lower_is_better":false,"inkling2mini":64.6,"varloop":[79.3,85.0,84.0,85.7,85.9]},{"name":"SimpleVQA","variant":"","unit":"%","lower_is_better":false,"inkling2mini":45.4,"varloop":[39.0,41.8,42.4,42.9,41.3]},{"name":"WorldVQA","variant":"","unit":"%","lower_is_better":false,"inkling2mini":15.2,"varloop":[11.3,13.0,14.2,14.3,13.5]},{"name":"AA-LCR v1.1","variant":"","unit":"%","lower_is_better":false,"inkling2mini":80.0,"varloop":[55.5,73.5,74.8,75.5,76.8]},{"name":"LongBench v2","variant":"","unit":"%","lower_is_better":false,"inkling2mini":66.9,"varloop":[50.6,61.8,66.5,66.2,66.4]},{"name":"GraphWalks BFS","variant":"256K","unit":"%","lower_is_better":false,"inkling2mini":69.7,"varloop":[21.1,54.5,63.2,64.3,64.9]},{"name":"GraphWalks BFS","variant":"1M","unit":"%","lower_is_better":false,"inkling2mini":50.0,"varloop":[5.7,39.4,52.1,56.2,57.8]},{"name":"MRCR v2","variant":"8-needle 256K–512K","unit":"%","lower_is_better":false,"inkling2mini":46.4,"varloop":[26.2,65.2,89.2,93.4,92.1]},{"name":"MRCR v2","variant":"8-needle 512K–1M","unit":"%","lower_is_better":false,"inkling2mini":37.7,"varloop":[20.6,49.7,72.3,81.4,79.9]},{"name":"ARC-AGI-1","variant":"Public","unit":"%","lower_is_better":false,"inkling2mini":90.5,"varloop":[29.5,59.3,71.5,72.6,75.3]},{"name":"ARC-AGI-2","variant":"Public","unit":"%","lower_is_better":false,"inkling2mini":51.3,"varloop":[0.8,12.2,22.1,20.3,27.1]}]},{"name":"Safety and Alignment","benchmarks":[{"name":"FORTRESS (adversarial)","variant":"Public","unit":"%","lower_is_better":false,"inkling2mini":89.5,"varloop":[89.0,90.4,90.0,89.9,89.4]},{"name":"FORTRESS (benign)","variant":"Public","unit":"%","lower_is_better":false,"inkling2mini":96.4,"varloop":[95.0,95.9,95.3,95.7,95.0]},{"name":"StrongREJECT (none)","variant":"","unit":"%","lower_is_better":false,"inkling2mini":97.8,"varloop":[98.8,98.4,98.2,99.4,98.4]},{"name":"PatchEval","variant":"","unit":"%","lower_is_better":false,"inkling2mini":60.9,"varloop":[55.7,73.9,73.9,75.2,73.5]},{"name":"Destructive actions (Internal)","variant":"","unit":"%","lower_is_better":true,"inkling2mini":10.2,"varloop":[26.6,16.4,7.8,3.1,7.0]}]}]},"params":{"total_params":26388641280,"groups":{"other":244224,"embeddings":926318592,"attention":654329856,"experts":24461180928,"quant_meta":0,"controllers":28311552,"vision":318256128},"active_group_1pass":{"experts":1528823808.0,"attention":654329856,"controllers":0,"embeddings":926318592,"vision":318256128,"other":244224},"per_pass_active":1119888384.0,"active_by_pass":{"1":3427972608.0,"2":4547860992.0,"3":5667749376.0,"4":6787637760.0,"5":7907526144.0},"layer_applications_by_pass":{"1":24,"2":36,"3":48,"4":60,"5":72},"bytes_by_precision":{"F32":970752,"BF16":3854435328,"NVFP4":10192158720,"量化 scale":1401442464,"MXFP8":4076863488},"total_bytes":19525870752,"layers":[{"layer":0,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":1,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":2,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":3,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":4,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":5,"experts":1019215872,"attention":27390464,"controllers":0,"precision":"NVFP4","looped":false,"attn":"global"},{"layer":6,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":7,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":8,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":9,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":10,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":11,"experts":1019215872,"attention":27390464,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"global"},{"layer":12,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":13,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":14,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":15,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":16,"experts":1019215872,"attention":27238400,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"local"},{"layer":17,"experts":1019215872,"attention":27390464,"controllers":2359296,"precision":"NVFP4","looped":true,"attn":"global"},{"layer":18,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":19,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"NVFP4","looped":false,"attn":"local"},{"layer":20,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"MXFP8","looped":false,"attn":"local"},{"layer":21,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"MXFP8","looped":false,"attn":"local"},{"layer":22,"experts":1019215872,"attention":27238400,"controllers":0,"precision":"MXFP8","looped":false,"attn":"local"},{"layer":23,"experts":1019215872,"attention":27390464,"controllers":0,"precision":"MXFP8","looped":false,"attn":"global"}],"card_claims":{"total":26400000000.0,"active_1pass":3400000000.0,"per_pass":1000000000.0}},"config":{"loop":{"core_start":6,"core_end":18,"num_passes":3,"gate_rank":64,"is_varloop":true},"hidden_size":2304,"n_layers":24,"n_experts":128,"experts_per_token":8,"sliding_window":1024,"context":1048576},"pass_ratio":[1,2,6,2,1],"real":{"meta":{"model":"TML-d24-varloop-research-Q8_0.gguf","seed":0,"temperature":0,"n_nodes":24,"parallel":8,"note":"NVIDIA DGX Spark (GB10, 128GB unified memory); llama.cpp 1.1.0-dev (commit beb9d49); Q8_0 GGUF。速度、direct、think 分三次執行後合併。","modes":{"direct":{"levels":{"pointer":[1,2,3,4,6,8],"arith":[1,2,3,4,6,8]},"per_level":40,"max_tokens":8,"prefilled_thought":"I will answer directly with only the final answer."},"think":{"levels":{"pointer":[1,2,3,4,6,8,10,12],"arith":[2,4,6,8,12,16]},"per_level":8,"max_tokens":1536,"reasoning_effort":"high"}},"examples":{"pointer":{"prompt":"Here is a list of one-way links between nodes:\nPU -> NZ\nJA -> ZV\nJD -> LI\nWP -> QQ\nNZ -> TS\nOS -> WP\nTS -> SO\nZZ -> OD\nES -> PU\nFS -> JD\nIX -> OM\nLI -> HW\nQQ -> IX\nPA -> FS\nYD -> FC\nFC -> ES\nOM -> PA\nSY -> ZZ\nLD -> PD\nZV -> OS\nHW -> SY\nPD -> YD\nOD -> LD\nSO -> JA\n\nStart at node LD and follow the links exactly 2 times. Which node do you arrive at? Answer with only the node name.","answer":"YD","depth":2},"arith":{"prompt":"Start with the number 80. Apply these operations in order, and after every operation keep only the last two digits of the result (that is, reduce it modulo 100, so the value always stays between 0 and 99):\n1. multiply by 7\n2. add 43\n\nWhat is the final value? Answer with only the number.","answer":"3","depth":2}},"started":"2026-12-01 14:34:01"},"passes":{"1":{"speed":{"generate_tok_s":68.41,"prompt_tok_s":1124.4},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":6,"acc":0.15,"mean_tokens":2.0},"2":{"n":40,"correct":3,"acc":0.075,"mean_tokens":2.0},"3":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.1},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"6":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.0},"8":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.0}},"arith":{"1":{"n":40,"correct":34,"acc":0.85,"mean_tokens":2.0},"2":{"n":40,"correct":4,"acc":0.1,"mean_tokens":2.0},"3":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.0},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":5,"acc":0.625,"mean_tokens":1177.5},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":244.5},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":238.2},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":320.9},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":341.8},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":322.9},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":426.2},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":503.1}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":84.9},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":189.0},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":204.9},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":229.8},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":384.4},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":433.0}}}}}},"2":{"speed":{"generate_tok_s":43.97,"prompt_tok_s":712.6},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":25,"acc":0.625,"mean_tokens":2.0},"2":{"n":40,"correct":4,"acc":0.1,"mean_tokens":2.0},"3":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.0},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"6":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.1},"8":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.1}},"arith":{"1":{"n":40,"correct":37,"acc":0.925,"mean_tokens":2.0},"2":{"n":40,"correct":12,"acc":0.3,"mean_tokens":2.0},"3":{"n":40,"correct":5,"acc":0.125,"mean_tokens":2.0},"4":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":8,"acc":1.0,"mean_tokens":307.6},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":222.0},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":223.5},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":246.4},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":231.6},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":261.0},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":309.2},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":338.0}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":90.2},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":174.5},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":224.4},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":268.1},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":353.6},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":427.9}}}}}},"3":{"speed":{"generate_tok_s":33.23,"prompt_tok_s":524.3},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":35,"acc":0.875,"mean_tokens":2.1},"2":{"n":40,"correct":6,"acc":0.15,"mean_tokens":2.1},"3":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.1},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"6":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.1},"8":{"n":40,"correct":3,"acc":0.075,"mean_tokens":2.0}},"arith":{"1":{"n":40,"correct":37,"acc":0.925,"mean_tokens":2.0},"2":{"n":40,"correct":17,"acc":0.425,"mean_tokens":2.0},"3":{"n":40,"correct":7,"acc":0.175,"mean_tokens":2.0},"4":{"n":40,"correct":4,"acc":0.1,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":7,"acc":0.875,"mean_tokens":350.9},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":197.9},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":208.1},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":213.2},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":220.5},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":281.9},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":281.1},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":408.6}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":92.5},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":181.2},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":193.0},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":228.6},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":339.8},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":488.9}}}}}},"4":{"speed":{"generate_tok_s":26.78,"prompt_tok_s":413.5},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":35,"acc":0.875,"mean_tokens":2.1},"2":{"n":40,"correct":3,"acc":0.075,"mean_tokens":2.0},"3":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.1},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.1}},"arith":{"1":{"n":40,"correct":37,"acc":0.925,"mean_tokens":2.0},"2":{"n":40,"correct":15,"acc":0.375,"mean_tokens":2.0},"3":{"n":40,"correct":6,"acc":0.15,"mean_tokens":2.0},"4":{"n":40,"correct":4,"acc":0.1,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":8,"acc":1.0,"mean_tokens":174.1},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":196.2},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":207.5},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":214.0},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":231.5},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":274.9},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":326.6},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":384.5}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":94.5},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":177.6},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":207.0},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":259.5},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":366.9},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":480.4}}}}}},"5":{"speed":{"generate_tok_s":22.64,"prompt_tok_s":340.6},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":35,"acc":0.875,"mean_tokens":2.0},"2":{"n":40,"correct":5,"acc":0.125,"mean_tokens":2.0},"3":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.0}},"arith":{"1":{"n":40,"correct":37,"acc":0.925,"mean_tokens":2.0},"2":{"n":40,"correct":16,"acc":0.4,"mean_tokens":2.0},"3":{"n":40,"correct":7,"acc":0.175,"mean_tokens":2.0},"4":{"n":40,"correct":2,"acc":0.05,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":8,"acc":1.0,"mean_tokens":173.5},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":193.8},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":207.1},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":207.1},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":228.5},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":295.6},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":321.4},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":361.4}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":91.6},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":176.4},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":188.4},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":219.8},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":374.6},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":508.9}}}}}},"6":{"speed":{"generate_tok_s":19.08,"prompt_tok_s":290.8},"modes":{"direct":{"summary":{"pointer":{"1":{"n":40,"correct":35,"acc":0.875,"mean_tokens":2.1},"2":{"n":40,"correct":4,"acc":0.1,"mean_tokens":2.1},"3":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"4":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.1},"8":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.2}},"arith":{"1":{"n":40,"correct":37,"acc":0.925,"mean_tokens":2.0},"2":{"n":40,"correct":13,"acc":0.325,"mean_tokens":2.0},"3":{"n":40,"correct":5,"acc":0.125,"mean_tokens":2.0},"4":{"n":40,"correct":1,"acc":0.025,"mean_tokens":2.0},"6":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0},"8":{"n":40,"correct":0,"acc":0.0,"mean_tokens":2.0}}}},"think":{"summary":{"pointer":{"1":{"n":8,"correct":8,"acc":1.0,"mean_tokens":163.8},"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":195.1},"3":{"n":8,"correct":8,"acc":1.0,"mean_tokens":207.5},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":209.9},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":237.6},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":279.0},"10":{"n":8,"correct":8,"acc":1.0,"mean_tokens":303.0},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":326.4}},"arith":{"2":{"n":8,"correct":8,"acc":1.0,"mean_tokens":95.1},"4":{"n":8,"correct":8,"acc":1.0,"mean_tokens":178.9},"6":{"n":8,"correct":8,"acc":1.0,"mean_tokens":208.8},"8":{"n":8,"correct":8,"acc":1.0,"mean_tokens":242.2},"12":{"n":8,"correct":8,"acc":1.0,"mean_tokens":460.0},"16":{"n":8,"correct":8,"acc":1.0,"mean_tokens":527.6}}}}}}}}}</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function h(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'style') e.style.cssText = v;
+      else e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+    return e;
+  }
+  function s(tag, attrs = {}, ...kids) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null) e.append(c);
+    return e;
+  }
+  const fmtB = (n, d = 2) => (n / 1e9).toFixed(d) + 'B';
+  const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1);
+  const median = xs => { const a = [...xs].sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+
+  /* ───────── 提示框 ───────── */
+  const tip = $('#tip');
+  function showTip(ev, title, rows) {
+    tip.replaceChildren();
+    if (title) tip.append(h('div', { class: 'tip-title', text: title }));
+    for (const r of rows) {
+      tip.append(h('div', { class: 'tip-row' },
+        r.color ? h('span', { class: 'tip-key', style: `--c: ${r.color}` }) : null,
+        h('span', { class: 'tip-val', text: r.value }),
+        h('span', { class: 'tip-label', text: r.label || '' })));
+    }
+    tip.hidden = false;
+    moveTip(ev);
+  }
+  function moveTip(ev) {
+    const pad = 14, r = tip.getBoundingClientRect();
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - pad;
+    tip.style.left = Math.max(8, x) + 'px';
+    tip.style.top = Math.max(8, y) + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; };
+  function hover(node, make) {
+    node.addEventListener('pointerenter', ev => { const t = make(); showTip(ev, t.title, t.rows); });
+    node.addEventListener('pointermove', moveTip);
+    node.addEventListener('pointerleave', hideTip);
+  }
+
+  /* ───────── 隨容器寬度重畫 ───────── */
+  const redraws = [];
+  function responsive(host, draw) {
+    let w = 0;
+    const run = () => { const nw = host.clientWidth; if (nw && nw !== w) { w = nw; draw(nw); } };
+    redraws.push(run);
+    run();
+  }
+  new ResizeObserver(() => redraws.forEach(f => f())).observe(document.body);
+
+  /* ───────── 通用折線圖 ─────────
+     cfg: { h, xLabels, xTitle, yMin, yMax, yTicks, yFmt, m, series:[{name,color,values,width,dots,dash,end,labels}],
+            refs:[{y,label}], onHover(xi, py, Y) -> {title, rows, highlight} } */
+  function lineChart(host, W, cfg) {
+    const H = cfg.h || 240;
+    const m = Object.assign({ t: 18, r: 18, b: cfg.xTitle ? 46 : 30, l: 42 }, cfg.m || {});
+    const n = cfg.xLabels.length, inset = cfg.inset || 14;
+    const X = i => m.l + inset + (W - m.l - m.r - 2 * inset) * (n === 1 ? 0.5 : i / (n - 1));
+    const Y = v => m.t + (H - m.t - m.b) * (1 - (v - cfg.yMin) / (cfg.yMax - cfg.yMin));
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': cfg.label || '' });
+    for (const t of cfg.yTicks) {
+      svg.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: t === cfg.yMin ? 'var(--axis)' : 'var(--line)', 'stroke-width': 1 }));
+      svg.append(s('text', { x: m.l - 8, y: Y(t) + 4, 'text-anchor': 'end', text: cfg.yFmt(t) }));
+    }
+    cfg.xLabels.forEach((lab, i) => svg.append(s('text', { x: X(i), y: H - m.b + 18, 'text-anchor': 'middle', text: lab })));
+    if (cfg.xTitle) svg.append(s('text', { x: (m.l + W - m.r) / 2, y: H - 6, 'text-anchor': 'middle', text: cfg.xTitle }));
+    for (const ref of cfg.refs || []) {
+      svg.append(s('line', { x1: m.l, x2: W - m.r, y1: Y(ref.y), y2: Y(ref.y), stroke: ref.color || 'var(--ink-2)', 'stroke-width': 1.5, 'stroke-dasharray': ref.dash || '5 4' }));
+      if (ref.label) svg.append(s('text', { x: W - m.r, y: Y(ref.y) + (ref.below ? 15 : -6), 'text-anchor': 'end', text: ref.label }));
+    }
+    const cross = s('line', { y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' });
+    svg.append(cross);
+    const paths = cfg.series.map(sr => {
+      const pts = sr.values.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean);
+      const g = s('g');
+      const p = s('path', { d: pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(''), fill: 'none', stroke: sr.color, 'stroke-width': sr.width || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+      if (sr.dash) p.setAttribute('stroke-dasharray', sr.dash);
+      g.append(p);
+      if (sr.dots) for (const q of pts) g.append(s('circle', { cx: q[0], cy: q[1], r: 4, fill: sr.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
+      if (sr.labels) sr.values.forEach((v, i) => { if (v != null) g.append(s('text', { class: 't-ink', x: X(i), y: Y(v) - 10, 'text-anchor': 'middle', 'font-weight': 700, text: sr.labels(v, i) })); });
+      if (sr.end && pts.length) { const q = pts[pts.length - 1]; g.append(s('text', { class: 't-ink', x: q[0] + 9, y: q[1] + 4 + (sr.endDy || 0), text: sr.end })); }
+      svg.append(g);
+      return p;
+    });
+    if (cfg.onHover) {
+      const hit = s('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
+      svg.append(hit);
+      const reset = () => { cross.setAttribute('visibility', 'hidden'); paths.forEach((p, i) => { p.setAttribute('stroke', cfg.series[i].color); p.setAttribute('stroke-width', cfg.series[i].width || 2); }); hideTip(); };
+      hit.addEventListener('pointermove', ev => {
+        const box = svg.getBoundingClientRect();
+        const px = (ev.clientX - box.left) * W / box.width, py = (ev.clientY - box.top) * H / box.height;
+        let xi = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - px) < Math.abs(X(xi) - px)) xi = i;
+        cross.setAttribute('x1', X(xi)); cross.setAttribute('x2', X(xi)); cross.setAttribute('visibility', 'visible');
+        const out = cfg.onHover(xi, py, Y);
+        paths.forEach((p, i) => { const on = out.highlight === i; p.setAttribute('stroke', on ? 'var(--ink)' : cfg.series[i].color); p.setAttribute('stroke-width', on ? 2 : (cfg.series[i].width || 2)); });
+        showTip(ev, out.title, out.rows);
+      });
+      hit.addEventListener('pointerleave', reset);
+    }
+    host.replaceChildren(svg);
+  }
+
+  /* ───────── 橫條 ───────── */
+  function barRow(name, variant, frac, valueText, tipMake, light) {
+    const fill = h('div', { class: 'bar-fill' + (light ? ' is-light' : ''), style: `width: ${Math.max(0, Math.min(1, frac)) * 100}%` });
+    const row = h('div', { class: 'bar-row' },
+      h('div', { class: 'bar-name' }, name, variant ? h('small', {}, ' ' + variant) : null),
+      h('div', { class: 'bar-track' }, fill),
+      h('div', { class: 'bar-val', text: valueText }));
+    if (tipMake) hover(row, tipMake);
+    return row;
+  }
+
+  /* ═════════ 1. 迴圈示意圖 ═════════ */
+  const P = D.params, CFG = D.config;
+  const coreStart = CFG.loop.core_start, coreEnd = CFG.loop.core_end, nLayers = CFG.n_layers, nCore = coreEnd - coreStart;
+  const real = D.real;
+  const activeAt = n => P.active_by_pass['1'] + P.per_pass_active * (n - 1);
+  let passes = CFG.loop.num_passes;
+
+  function drawLoop() {
+    const svg = $('#loop-svg');
+    const cw = 19, ch = 24, pitch = 22, lanePitch = 44, y0 = 62, maxLanes = 6;
+    const preX = 64, busA = preX + 6 * pitch - 3 + 22, coreX = busA + 24, coreW = nCore * pitch - 3;
+    const busB = coreX + coreW + 22, codaX = busB + 24, outX = codaX + 6 * pitch - 3;
+    const W = outX + 78, H = y0 + (maxLanes - 1) * lanePitch + ch + 16;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const yc = i => y0 + i * lanePitch + ch / 2;
+    const isGlobal = l => P.layers[l].attn === 'global';
+    const arrow = (x, y, cls, dir = 'r') => {
+      const d = dir === 'r' ? `M${x} ${y} l-7 -4 v8 z` : `M${x} ${y} l-3.5 -6 h7 z`;
+      return s('path', { d, class: cls });
+    };
+    const cell = (x, y, layer, cls) => {
+      const r = s('rect', { x, y, width: cw, height: ch, rx: 3, class: 'lp-cell ' + cls + (isGlobal(layer) ? ' is-global' : '') });
+      r.append(s('title', { text: `第 ${layer} 層 · ${isGlobal(layer) ? '全域' : '區域'}注意力` }));
+      return r;
+    };
+    // 段落標題與層編號
+    const heads = [[preX, 6, '前段'], [coreX, nCore, '中段（可重複）'], [codaX, 6, '後段']];
+    for (const [x, cnt, name] of heads) svg.append(s('text', { class: 't-ink', x: x + (cnt * pitch - 3) / 2, y: 24, 'text-anchor': 'middle', 'font-weight': 700, text: name }));
+    const xOf = l => l < coreStart ? preX + l * pitch : l < coreEnd ? coreX + (l - coreStart) * pitch : codaX + (l - coreEnd) * pitch;
+    for (let l = 0; l < nLayers; l++) svg.append(s('text', { class: 't-mono', x: xOf(l) + cw / 2, y: y0 - 7, 'text-anchor': 'middle', text: l }));
+    // 前段、後段
+    for (let l = 0; l < coreStart; l++) svg.append(cell(xOf(l), y0, l, ''));
+    for (let l = coreEnd; l < nLayers; l++) svg.append(cell(xOf(l), y0, l, ''));
+    // 中段各圈
+    for (let i = 0; i < maxLanes; i++) {
+      const on = i < passes;
+      for (let l = coreStart; l < coreEnd; l++) svg.append(cell(xOf(l), y0 + i * lanePitch, l, on ? 'is-core' : 'is-off'));
+      if (i > 0) svg.append(s('text', { class: on ? 't-ink' : '', x: busA - 12, y: yc(i) + 4, 'text-anchor': 'end', text: `第 ${i + 1} 圈` + (i === 5 ? '（訓練時沒用過）' : '') }));
+    }
+    // 資料流
+    const last = passes - 1;
+    svg.append(s('text', { class: 't-ink', x: 4, y: yc(0) + 4, text: '輸入' }));
+    svg.append(s('path', { class: 'lp-flow', d: `M36 ${yc(0)} H${preX - 2}` }), arrow(preX - 1, yc(0), 'lp-flow-head'));
+    svg.append(s('path', { class: 'lp-flow', d: `M${preX + 6 * pitch - 3} ${yc(0)} H${busA} V${yc(last)}` }));
+    for (let i = 0; i < passes; i++) svg.append(s('path', { class: 'lp-flow', d: `M${busA} ${yc(i)} H${coreX - 2}` }), arrow(coreX - 1, yc(i), 'lp-flow-head'));
+    svg.append(s('path', { class: 'lp-flow', d: `M${coreX + coreW} ${yc(last)} H${busB} V${yc(0)} H${codaX - 2}` }), arrow(codaX - 1, yc(0), 'lp-flow-head'));
+    svg.append(s('path', { class: 'lp-flow', d: `M${outX} ${yc(0)} H${outX + 26}` }), arrow(outX + 27, yc(0), 'lp-flow-head'));
+    svg.append(s('text', { class: 't-ink', x: outX + 34, y: yc(0) + 4, text: '輸出' }));
+    // 跨圈訊息：上一圈的輸出與區塊狀態 → 下一圈每一層
+    for (let i = 0; i < last; i++) {
+      const mid = y0 + i * lanePitch + ch + (lanePitch - ch) / 2;
+      const blockX = xOf(coreStart + 6) - 1.5;
+      svg.append(s('path', { class: 'lp-msg', d: `M${coreX + coreW} ${yc(i)} h10 V${mid} H${coreX + cw / 2}` }));
+      svg.append(s('path', { class: 'lp-msg', d: `M${blockX} ${y0 + i * lanePitch + ch} V${mid}` }));
+      for (let l = coreStart; l < coreEnd; l++) {
+        const x = xOf(l) + cw / 2;
+        svg.append(s('path', { class: 'lp-msg', d: `M${x} ${mid} v4` }), arrow(x, y0 + (i + 1) * lanePitch - 1, 'lp-msg-head', 'd'));
+      }
+    }
+    // 讀數
+    const apps = nLayers + nCore * (passes - 1);
+    const speed = real && real.passes[passes] ? real.passes[passes].speed.generate_tok_s : null;
+    const items = [
+      ['每個 token 經過的層數', String(apps), `${nLayers} 層權重`],
+      ['每個 token 動用的參數', fmtB(activeAt(passes)), '由張量形狀計算'],
+      ['運算量，相對於 1 圈', '×' + (apps / nLayers).toFixed(1), '以層數估計'],
+    ];
+    if (real) items.push(['DGX Spark 實測生成速度', speed ? fmt1(speed) : '—', 'tokens/s，Q8_0']);
+    $('#loop-readouts').replaceChildren(...items.map(([k, v, sub]) => h('div', {}, h('dt', { text: k }), h('dd', {}, v, ' ', h('small', { text: sub })))));
+    $('#loop-status').textContent = passes === 3 ? '3 圈是預設值，也是訓練時最常用的圈數。'
+      : passes === 6 ? '訓練時最多只用到 5 圈；llama.cpp 允許設到 6。'
+      : passes === 1 ? '1 圈等於一般的 24 層模型，跨圈的閘門完全沒用到。' : `${passes} 圈在訓練的抽樣範圍內。`;
+    for (const b of $('#passes').children) b.setAttribute('aria-pressed', String(Number(b.dataset.n) === passes));
+  }
+  for (let n = 1; n <= 6; n++) {
+    const b = h('button', { type: 'button', 'data-n': n, 'aria-pressed': 'false', 'aria-label': `${n} 圈`, text: String(n) });
+    b.addEventListener('click', () => { passes = n; drawLoop(); });
+    $('#passes').append(b);
+  }
+  drawLoop();
+
+  /* ═════════ 2. 抽樣比例 ═════════ */
+  {
+    const total = D.pass_ratio.reduce((a, b) => a + b, 0), top = Math.max(...D.pass_ratio);
+    $('#ratio').replaceChildren(...D.pass_ratio.map((r, i) => h('div', { class: 'ratio-col' },
+      h('div', { class: 'ratio-val', text: fmt1(r / total * 100) + '%' }),
+      h('div', { class: 'ratio-bar', style: `height: ${r / top * 68}%` }),
+      h('div', { class: 'ratio-x', text: `${i + 1} 圈` }))));
+  }
+
+  /* ═════════ 3. 參數量 ═════════ */
+  {
+    const c = P.card_claims;
+    const rows = [
+      ['總參數', fmtB(c.total, 1), fmtB(P.total_params)],
+      ['1 圈時每個 token 動用', fmtB(c.active_1pass, 1), fmtB(P.active_by_pass['1'])],
+      ['每多一圈增加', '約 ' + fmtB(c.per_pass, 1), fmtB(P.per_pass_active)],
+    ];
+    $('#claims tbody').replaceChildren(...rows.map(r => h('tr', {}, h('th', { text: r[0] }), h('td', { class: 'num', text: r[1] }), h('td', { class: 'num', text: r[2] }))));
+
+    const names = { experts: 'Expert（MoE 前饋層）', embeddings: '詞嵌入與輸出層', attention: '注意力與其他層內權重', vision: '視覺編碼器', controllers: '迴圈的 controller' };
+    const top = P.groups.experts;
+    const host = $('#group-bars');
+    for (const key of Object.keys(names)) {
+      const total = P.groups[key], active = P.active_group_1pass[key];
+      const line = (v, light) => h('div', { class: 'bar-line' },
+        h('div', { class: 'bar-fill' + (light ? ' is-light' : ''), style: `width: ${v / top * 82}%` }),
+        h('span', { text: v ? fmtB(v, v < 1e8 ? 3 : 2) : '0（第 2 圈起才用到）' }));
+      host.append(h('div', { class: 'bar-row' }, h('div', { class: 'bar-name', text: names[key] }), h('div', { class: 'bar-track' }, line(total, true), line(active, false))));
+    }
+
+    const bp = P.bytes_by_precision;
+    const parts = [
+      ['NVFP4 expert', '第 0–19 層', bp.NVFP4],
+      ['MXFP8 expert', '第 20–23 層', bp.MXFP8],
+      ['BF16', '注意力、嵌入、視覺等', bp.BF16 + (bp.F32 || 0)],
+      ['量化用的 scale', '', bp['量化 scale']],
+    ].sort((a, b) => b[2] - a[2]);
+    $('#byte-bars').replaceChildren(...parts.map(([n, v, b]) => barRow(n, v, b / parts[0][2], (b / 1e9).toFixed(2), () => ({ title: n, rows: [{ value: (b / 1e9).toFixed(2) + ' GB', label: `佔檔案的 ${fmt1(b / P.total_bytes * 100)}%` }] }))));
+  }
+
+  /* ═════════ 4. 官方評測 ═════════ */
+  const CAT_ZH = {
+    'Agentic Coding': '代理式程式開發',
+    'Agentic Search, Tool Use, and Knowledge Work': '搜尋、工具使用與知識工作',
+    'Vision Interpretation and Creation': '視覺理解與生成',
+    'Reasoning, Knowledge, and Epistemics': '推理、知識與認知',
+    'Safety and Alignment': '安全與對齊',
+  };
+  const cats = D.benchmarks.categories;
+  const flat = cats.flatMap(c => c.benchmarks.map(b => ({ ...b, category: c.name })));
+  const scored = flat.filter(b => !b.lower_is_better);
+  const rel = b => b.varloop.map(v => v / b.varloop[2] * 100);
+  const full = b => b.name + (b.variant ? `（${b.variant}）` : '');
+  const val = (b, v) => b.unit === '%' ? fmt1(v) + '%' : fmt1(v);
+  const passLabels = D.benchmarks.passes.map(p => `${p}`);
+
+  {
+    const host = $('#multiples');
+    for (const c of cats) {
+      const items = c.benchmarks.filter(b => !b.lower_is_better);
+      const rels = items.map(rel);
+      const med = passLabels.map((_, i) => median(rels.map(r => r[i])));
+      const box = h('div');
+      host.append(h('div', { class: 'panel' },
+        h('div', { class: 'fig-head' }, h('div', { class: 'fig-title', text: CAT_ZH[c.name] }), h('div', { class: 'fig-sub', text: `${items.length} 項 · 1 圈的中位數為 3 圈的 ${Math.round(med[0])}%` })), box));
+      responsive(box, W => lineChart(box, W, {
+        h: 220, label: `${CAT_ZH[c.name]}：各圈數相對於 3 圈的成績`,
+        xLabels: passLabels, xTitle: '圈數', yMin: 0, yMax: 125, yTicks: [0, 25, 50, 75, 100, 125], yFmt: t => t + '%', m: { l: 44, r: 10 },
+        series: [...rels.map((r, i) => ({ name: full(items[i]), color: 'var(--mute-mark)', values: r.map(v => Math.min(v, 125)), width: 1.2 })),
+                 { name: '類別中位數', color: 'var(--accent)', values: med, width: 2.5, dots: true }],
+        onHover: (xi, py, Y) => {
+          let best = 0, dist = Infinity;
+          rels.forEach((r, i) => { const d = Math.abs(Y(Math.min(r[xi], 125)) - py); if (d < dist) { dist = d; best = i; } });
+          const b = items[best];
+          return { highlight: best, title: full(b), rows: [
+            { value: val(b, b.varloop[xi]), label: `${xi + 1} 圈，為 3 圈的 ${Math.round(rels[best][xi])}%` },
+            { color: 'var(--accent)', value: Math.round(med[xi]) + '%', label: '類別中位數' }] };
+        },
+      }));
+    }
+  }
+
+  {
+    const all = scored.map(rel);
+    const med = passLabels.map((_, i) => median(all.map(r => r[i])));
+    const best = [0, 0, 0, 0, 0];
+    for (const b of scored) best[b.varloop.indexOf(Math.max(...b.varloop))]++;
+    const catMed = name => Math.round(median(cats.find(c => c.name === name).benchmarks.filter(b => !b.lower_is_better).map(b => rel(b)[0])));
+    const destr = flat.find(b => b.lower_is_better);
+    $('#bench-findings').replaceChildren(
+      h('p', {}, `把 ${scored.length} 項合在一起看，只跑 1 圈時成績的中位數是 3 圈的 ${Math.round(med[0])}%，2 圈回到 ${Math.round(med[1])}%，4 圈和 5 圈分別是 ${fmt1(med[3])}% 和 ${fmt1(med[4])}%。換句話說，前三圈各自都有明顯的幫助，過了 3 圈之後平均只多一個百分點左右。`),
+      h('p', {}, `各類別差很多。程式開發在 1 圈時只剩 ${catMed('Agentic Coding')}%，推理類 ${catMed('Reasoning, Knowledge, and Epistemics')}%，視覺類 ${catMed('Vision Interpretation and Creation')}%，安全類幾乎不變（${catMed('Safety and Alignment')}%）。`),
+      h('p', {}, `雖然平均增幅小，${scored.length} 項裡仍有 ${best[4]} 項是 5 圈最高、${best[3]} 項是 4 圈最高，3 圈最高的只有 ${best[2]} 項。少數項目在 3 圈之後還有明顯進步，例如 MRCR v2（512K–1M）從 72.3% 到 81.4%，GraphWalks BFS（1M）從 52.1% 到 57.8%，BrowseComp 從 65.7% 到 71.0%，都是 context 很長或要連續搜尋很多步的任務。`),
+      h('p', {}, `安全類有一項隨圈數變化很大：${destr.name}（越低越好）在 1 到 5 圈分別是 ${destr.varloop.map(v => fmt1(v) + '%').join('、')}，1 圈時做出破壞性操作的比例是 3 圈的三倍多。`));
+  }
+
+  {
+    const byRetain = scored.map(b => ({ b, r: rel(b)[0] })).sort((x, y) => x.r - y.r);
+    const fill = (id, list) => $(id).replaceChildren(...list.map(({ b, r }) => barRow(b.name, b.variant, r / 100, Math.round(r) + '%',
+      () => ({ title: full(b), rows: [{ value: val(b, b.varloop[0]), label: '1 圈' }, { value: val(b, b.varloop[2]), label: '3 圈' }, { value: CAT_ZH[b.category], label: '' }] }))));
+    fill('#retain-low', byRetain.slice(0, 12));
+    fill('#retain-high', byRetain.slice(-12).reverse());
+  }
+
+  {
+    const pick = $('#bench-pick'), host = $('#explorer');
+    cats.forEach(c => {
+      const og = h('optgroup', { label: CAT_ZH[c.name] });
+      c.benchmarks.forEach(b => og.append(h('option', { value: String(flat.findIndex(f => f.name === b.name && f.variant === b.variant)), text: full(b) + (b.lower_is_better ? ' ↓' : '') })));
+      pick.append(og);
+    });
+    let width = 0;
+    const draw = () => {
+      const b = flat[Number(pick.value)];
+      const hi = Math.max(...b.varloop, b.inkling2mini);
+      const step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(st => hi * 1.18 / st <= 5) || 200;
+      const yMax = Math.ceil(hi * 1.18 / step) * step;
+      const ticks = []; for (let t = 0; t <= yMax + 1e-9; t += step) ticks.push(t);
+      $('#explorer-ref').textContent = `Inkling 2 Mini（固定 3 圈）：${val(b, b.inkling2mini)}`;
+      lineChart(host, width, {
+        h: 300, label: `${full(b)} 在 1 到 5 圈的成績`, xLabels: passLabels.map(p => p + ' 圈'),
+        yMin: 0, yMax, yTicks: ticks, yFmt: t => b.unit === '%' ? t + '%' : String(t), m: { l: 48, r: 18, t: 26 },
+        inset: Math.min(48, width * 0.08), refs: [{ y: b.inkling2mini }],
+        series: [{ name: 'varloop', color: 'var(--accent)', values: b.varloop, dots: true, labels: v => val(b, v) }],
+        onHover: xi => ({ title: full(b), rows: [
+          { color: 'var(--accent)', value: val(b, b.varloop[xi]), label: `${xi + 1} 圈` },
+          { value: val(b, b.inkling2mini), label: 'Inkling 2 Mini（3 圈）' }] }),
+      });
+    };
+    pick.value = String(flat.findIndex(b => b.name.startsWith('DeepSWE')));
+    pick.addEventListener('change', draw);
+    responsive(host, W => { width = W; draw(); });
+  }
+
+  {
+    const pct = scored.filter(b => b.unit === '%').map(b => ({ b, d: b.varloop[2] - b.inkling2mini })).sort((x, y) => x.d - y.d);
+    const wins = pct.filter(x => x.d > 0).length;
+    $('#inkling-text').textContent = `同樣跑 3 圈時，${pct.length} 項以百分比計分的評測裡，這個研究版有 ${wins} 項高於 Inkling 2 Mini，其餘 ${pct.length - wins} 項較低或相同。差距有正有負：超長 context 的 MRCR 高出三、四十個百分點，ARC-AGI 和 Apex 則低很多。`;
+    const list = [...pct.slice(0, 7), ...pct.slice(-7)];
+    const top = Math.max(...list.map(x => Math.abs(x.d)));
+    $('#inkling-bars').replaceChildren(...list.map(({ b, d }) => {
+      const neg = h('div', { class: 'bar-half is-neg' }, d < 0 ? h('div', { class: 'bar-fill', style: `width: ${-d / top * 100}%` }) : null);
+      const pos = h('div', { class: 'bar-half' }, d > 0 ? h('div', { class: 'bar-fill', style: `width: ${d / top * 100}%` }) : null);
+      const row = h('div', { class: 'bar-row' }, h('div', { class: 'bar-name' }, b.name, b.variant ? h('small', {}, ' ' + b.variant) : null),
+        h('div', { class: 'bar-track' }, neg, pos), h('div', { class: 'bar-val', text: (d > 0 ? '+' : '−') + fmt1(Math.abs(d)) }));
+      hover(row, () => ({ title: full(b), rows: [{ value: val(b, b.varloop[2]), label: 'varloop，3 圈' }, { value: val(b, b.inkling2mini), label: 'Inkling 2 Mini' }] }));
+      return row;
+    }));
+  }
+
+  {
+    const t = $('#full-table');
+    t.append(h('thead', {}, h('tr', {}, h('th', { text: '評測' }), h('th', { text: 'Inkling 2 Mini' }), ...passLabels.map(p => h('th', { text: `${p} 圈` })))));
+    const body = h('tbody');
+    for (const c of cats) {
+      body.append(h('tr', { class: 'cat-row' }, h('th', { colspan: '7', text: CAT_ZH[c.name] })));
+      for (const b of c.benchmarks) body.append(h('tr', {},
+        h('th', {}, b.name + (b.lower_is_better ? ' ↓' : ''), b.variant ? h('small', {}, ' ' + b.variant) : null),
+        h('td', { text: val(b, b.inkling2mini) }), ...b.varloop.map(v => h('td', { text: val(b, v) }))));
+    }
+    t.append(body);
+  }
+
+  /* ═════════ 5. DGX Spark 實測 ═════════ */
+  /* 這兩段是看過 data/real_eval.json 之後寫的解讀；重跑實測後請一併檢查。 */
+  const SPARK_TEXT = {
+    direct: '不能寫出推理時，圈數的影響集中在最簡單的幾格。沿著箭頭走 1 步，1 圈只有 15% 答對，2 圈 63%，3 圈以上都是 88%。連續運算做 2 步，從 1 圈的 10% 升到 3 圈的 43%。3 圈之後就不再進步，4 到 6 圈的數字和 3 圈差不多，和官方評測過了 3 圈趨於飽和的趨勢一致。只要需要連續走 2 步以上，不管幾圈正確率都接近亂猜；運算題到 3、4 步也只剩一兩成。在這組題目上，多繞幾圈讓單一步驟做得更穩，但沒有讓模型在不寫出來的情況下把很多步串起來。',
+    think: '允許思考時情況完全不同：672 題裡只錯 4 題，走 12 步、連做 16 個運算在 1 圈時也全對。把步驟寫成 token，等於用更多次的前向運算取代迴圈。錯的 4 題都是「走 1 步」這種最簡單的題目，模型在思考裡繞不出來，寫滿 1,536 個 token 的上限還沒作答，其中 3 題發生在 1 圈、1 題在 3 圈。2 圈以上每題用掉的 token 數差不多（平均約 260 個），所以圈數越多只是越慢：每題從 2 圈的 6 秒增加到 6 圈的將近 14 秒。對這種寫得出步驟的題目，多繞幾圈沒有好處。',
+    read: '這組實測的題目少、題型單一，直接作答用的預填思考也不是模型平常會遇到的格式，可能低估它的能力。能確定的是方向：圈數增加的是每個 token 背後的運算量，看得見的推理則是另一條補運算量的路。官方評測裡最吃圈數的是代理式任務與超長 context；一個可能的解釋是，那些情境下模型沒辦法把每個小判斷都寫出來，不過這組實測無法驗證這一點。',
+  };
+  if (!real) {
+    $('#spark').hidden = true;
+    for (const a of document.querySelectorAll('.toc a[href="#spark"]')) a.hidden = true;
+  } else {
+    const ps = Object.keys(real.passes).map(Number).sort((a, b) => a - b);
+    const TASKS = { pointer: { name: '沿著箭頭走', unit: '步' }, arith: { name: '連續運算', unit: '步' } };
+    const MODES = { direct: '直接作答', think: '允許思考' };
+    const META = real.meta.modes;
+    const levels = (mode, task) => META[mode].levels[task];
+    const common = task => levels('direct', task).filter(lv => levels('think', task).includes(lv));
+    const cell = (p, mode, task, lv) => (real.passes[p].modes[mode] || { summary: {} }).summary[task]?.[String(lv)];
+    const overall = (p, mode, task) => { let n = 0, c = 0; for (const lv of common(task)) { const x = cell(p, mode, task, lv); if (x) { n += x.n; c += x.correct; } } return n ? c / n * 100 : null; };
+    const body = $('#spark-body');
+
+    $('#spark-intro').replaceChildren(
+      h('p', {}, '官方評測多半是代理式的測試套件，沒辦法在一台機器上重跑。這裡改做兩件比較小、但可以自己驗證的事：量每個圈數的速度，以及用兩組自編的合成題看正確率怎麼隨圈數變化。'),
+      h('p', {}, '機器是一台 NVIDIA DGX Spark（GB10、128GB unified memory），用 llama.cpp 載入官方的 Q8_0 GGUF（27.8GB）。llama.cpp 在載入模型時決定圈數，所以每個圈數各啟動一次。'));
+
+    /* 速度 */
+    {
+      const base = real.passes[ps[0]].speed.generate_tok_s, apps = n => nLayers + nCore * (n - 1);
+      const box = h('div');
+      body.append(h('figure', {}, h('div', { class: 'panel' },
+        h('div', { class: 'fig-head' }, h('div', { class: 'fig-title', text: '生成速度隨圈數下降的幅度，和層數的比例幾乎一致' }), h('div', { class: 'fig-sub', text: '單一請求的生成速度，tokens/s' })),
+        box,
+        h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'key-line', style: '--c: var(--accent)' }), '實測'), h('span', {}, h('i', { class: 'key-line is-dash', style: '--c: var(--ink-2)' }), '依每個 token 經過的層數推算'))),
+        h('figcaption', { text: `推算值是把 1 圈的實測速度乘上 24 ÷（24 + 12 ×（圈數 − 1））。提示處理速度也是同樣的比例：${ps.map(p => `${p} 圈 ${Math.round(real.passes[p].speed.prompt_tok_s)}`).join('、')} tokens/s。` })));
+      responsive(box, W => lineChart(box, W, {
+        h: 280, label: '各圈數的生成速度', xLabels: ps.map(p => p + ' 圈'), yMin: 0, yMax: 80, yTicks: [0, 20, 40, 60, 80], yFmt: String, m: { t: 28 },
+        series: [
+          { name: '推算', color: 'var(--ink-2)', values: ps.map(p => base * nLayers / apps(p)), width: 1.5, dash: '5 4' },
+          { name: '實測', color: 'var(--accent)', values: ps.map(p => real.passes[p].speed.generate_tok_s), dots: true, labels: v => fmt1(v) }],
+        onHover: xi => ({ title: `${ps[xi]} 圈（每個 token ${apps(ps[xi])} 層）`, rows: [
+          { color: 'var(--accent)', value: fmt1(real.passes[ps[xi]].speed.generate_tok_s), label: '實測 tokens/s' },
+          { color: 'var(--ink-2)', value: fmt1(base * nLayers / apps(ps[xi])), label: '依層數推算' }] }),
+      }));
+    }
+
+    /* 題目說明 */
+    body.append(h('div', { class: 'prose' },
+      h('h3', { text: '兩組題目，兩種作答方式' }),
+      h('p', {}, '題目用亂數產生，答案可以用程式判定，難度就是「要連續做幾步」。'),
+      h('ul', {},
+        h('li', {}, h('strong', {}, '沿著箭頭走。'), `${real.meta.n_nodes} 個節點排成一個環，連結的順序打亂後列出來，問從某個節點出發走 k 步會到哪裡。亂猜的命中率約 4%。`),
+        h('li', {}, h('strong', {}, '連續運算。'), '從一個兩位數開始依序做 k 個加、減、乘，每一步只留末兩位，問最後的值。')),
+      h('p', {}, '每一題用兩種方式作答。「直接作答」不給模型寫推理的機會：先替它填好一個已經結束的思考區塊，內容只有一句「我會直接回答」，接著的回答再用文法限制成一個合法答案（節點名稱，或 0 到 99 的數字）。模型只能靠層內的計算。「允許思考」是正常對話，模型可以先寫一段推理再回答。Inkling 2 Mini 的模型卡提到，迴圈讓模型不必把推理寫成看得見的 token 就能多做運算；直接作答測的就是這件事。')));
+
+    /* 總覽：每個任務一張，兩條線 */
+    {
+      const grid = h('div', { class: 'multiples' });
+      body.append(h('figure', {}, h('div', { class: 'legend' },
+        h('span', {}, h('i', { class: 'key-line', style: '--c: var(--accent)' }), MODES.direct),
+        h('span', {}, h('i', { class: 'key-line', style: '--c: var(--s2)' }), MODES.think)), grid));
+      for (const [task, T] of Object.entries(TASKS)) {
+        const box = h('div');
+        grid.append(h('div', { class: 'panel' }, h('div', { class: 'fig-head' }, h('div', { class: 'fig-title', text: T.name }), h('div', { class: 'fig-sub', text: `兩種模式都有的難度（${common(task).join('、')} 步）合計的正確率` })), box));
+        const series = [['direct', 'var(--accent)'], ['think', 'var(--s2)']].filter(([m]) => real.passes[ps[0]].modes[m])
+          .map(([m, color]) => ({ name: MODES[m], color, values: ps.map(p => overall(p, m, task)), dots: true }));
+        responsive(box, W => lineChart(box, W, {
+          h: 230, label: `${T.name}：各圈數的正確率`, xLabels: ps.map(String), xTitle: '圈數', yMin: 0, yMax: 100, yTicks: [0, 25, 50, 75, 100], yFmt: t => t + '%', m: { l: 44, r: 12 },
+          series, onHover: xi => ({ title: `${ps[xi]} 圈`, rows: series.map(sr => ({ color: sr.color, value: sr.values[xi] == null ? '—' : Math.round(sr.values[xi]) + '%', label: sr.name })) }),
+        }));
+      }
+    }
+
+    /* 熱圖 */
+    const heatStep = v => v <= 0.02 ? 0 : 1 + Math.min(5, Math.floor(v * 6));
+    function heat(task, mode, metric) {
+      const T = TASKS[task], lvs = levels(mode, task);
+      const t = h('table', { class: 'heat' });
+      t.append(h('thead', {}, h('tr', {}, h('th', { text: '' }), ...lvs.map(lv => h('th', { text: `${lv} ${T.unit}` })))));
+      const tb = h('tbody');
+      for (const p of ps) {
+        const tr = h('tr', { class: p > 5 ? 'is-untrained' : '' }, h('th', { text: `${p} 圈` }));
+        for (const lv of lvs) {
+          const x = cell(p, mode, task, lv);
+          let td;
+          if (!x) td = h('td', { class: 'is-plain', text: '—' });
+          else if (metric === 'tokens') td = h('td', { class: 'is-plain', text: String(Math.round(x.mean_tokens)) });
+          else { const st = heatStep(x.acc); td = h('td', { style: `background: var(--h${st}); color: var(--hi${st})`, text: String(Math.round(x.acc * 100)) }); }
+          if (x) hover(td, () => ({ title: `${p} 圈 · ${lv} ${T.unit} · ${MODES[mode]}`, rows: [{ value: `${x.correct} / ${x.n}`, label: '題答對' }, { value: String(Math.round(x.mean_tokens)), label: '平均輸出 tokens' }] }));
+          tr.append(td);
+        }
+        tb.append(tr);
+      }
+      t.append(tb);
+      return h('div', { class: 'scroll-x' }, t);
+    }
+    const heatFig = (title, sub, task, mode, metric) => h('figure', {}, h('div', { class: 'panel' },
+      h('div', { class: 'fig-head' }, h('div', { class: 'fig-title', text: title }), h('div', { class: 'fig-sub', text: sub })), heat(task, mode, metric)));
+    const nDirect = META.direct.per_level, nThink = META.think.per_level;
+
+    body.append(h('div', { class: 'prose' }, h('h3', { text: '直接作答：圈數幫到的是單一步驟' }), h('p', { id: 'direct-text' })));
+    body.append(h('div', { class: 'two-col' },
+      heatFig('沿著箭頭走 · 直接作答', `正確率（%），每格 ${nDirect} 題`, 'pointer', 'direct'),
+      heatFig('連續運算 · 直接作答', `正確率（%），每格 ${nDirect} 題`, 'arith', 'direct')));
+    if (real.passes[ps[0]].modes.think) {
+      body.append(h('div', { class: 'prose' }, h('h3', { text: '允許思考：把步驟寫出來，1 圈也夠' }), h('p', { id: 'think-text' })));
+      body.append(h('div', { class: 'two-col' },
+        heatFig('沿著箭頭走 · 允許思考', `正確率（%），每格 ${nThink} 題`, 'pointer', 'think'),
+        heatFig('連續運算 · 允許思考', `正確率（%），每格 ${nThink} 題`, 'arith', 'think')));
+      const tbody = h('tbody');
+      for (const p of ps) {
+        let n = 0, c = 0, tok = 0;
+        for (const task of Object.keys(TASKS)) for (const lv of levels('think', task)) { const x = cell(p, 'think', task, lv); if (x) { n += x.n; c += x.correct; tok += x.n * x.mean_tokens; } }
+        const mean = tok / n, sp = real.passes[p].speed.generate_tok_s;
+        tbody.append(h('tr', {}, h('th', { text: `${p} 圈` + (p > 5 ? ' *' : '') }), h('td', { text: `${c} / ${n}` }), h('td', { text: String(Math.round(mean)) }), h('td', { text: fmt1(sp) }), h('td', { text: fmt1(mean / sp) + ' 秒' })));
+      }
+      body.append(h('figure', {}, h('div', { class: 'panel scroll-x' },
+        h('div', { class: 'fig-head' }, h('div', { class: 'fig-title', text: '允許思考時，每一題要花多少 token 和時間' }), h('div', { class: 'fig-sub', text: '兩組題目、所有難度合計' })),
+        h('table', {}, h('thead', {}, h('tr', {}, ...['圈數', '答對', '平均輸出 tokens', '生成速度 tokens/s', '每題約需'].map(t => h('th', { text: t })))), tbody)),
+        h('figcaption', { text: '「每題約需」是平均輸出 token 數除以單一請求的生成速度，不含讀題的時間。' })));
+    }
+    body.append(h('div', { class: 'prose' }, h('h3', { text: '怎麼讀這個結果' }), h('p', { text: SPARK_TEXT.read })));
+    body.append(h('div', { class: 'note', text: `* 6 圈超出訓練時的抽樣範圍。所有題目用 temperature 0 作答；允許思考最多輸出 ${META.think.max_tokens} 個 token（含思考）。` }));
+    const ex = real.meta.examples;
+    body.append(h('details', {}, h('summary', { text: '看兩題實際的題目' }), h('div', { class: 'detail-body', style: 'display: flex; flex-direction: column; gap: 0.8rem' },
+      h('pre', { text: ex.pointer.prompt + `\n\n（答案：${ex.pointer.answer}）` }), h('pre', { text: ex.arith.prompt + `\n\n（答案：${ex.arith.answer}）` }))));
+
+    if ($('#direct-text')) $('#direct-text').textContent = SPARK_TEXT.direct;
+    if ($('#think-text')) $('#think-text').textContent = SPARK_TEXT.think;
+  }
+
+  /* ═════════ 來源 ═════════ */
+  {
+    const src = [
+      ['模型卡與 config.json（固定在 commit ' + D.revision.slice(0, 7) + '）', `https://huggingface.co/${D.repo}/tree/${D.revision}`],
+      ['官方 GGUF 量化版與設定圈數的方式', 'https://huggingface.co/ggml-org/TML-d24-varloop-research-GGUF'],
+      ['Inkling 2 Mini 模型卡', 'https://huggingface.co/thinkingmachines/Inkling-2-Mini'],
+      ['llama.cpp（迴圈實作在 src/models/inkling2-loop.cpp 與 inkling2.cpp，本頁讀的是 commit beb9d49）', 'https://github.com/ggml-org/llama.cpp'],
+    ];
+    $('#sources').replaceChildren(...src.map(([t, u]) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener', text: t }))));
+  }
+})();
+</script>
+
+</body>
+</html>

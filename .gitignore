@@ -1,0 +1,17 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# 本機工具產生的暫存
+.pytest_cache/
+.playwright-mcp/
+tmpcode/
+.env
+site/artifact.html

@@ -1,0 +1,23 @@
+[project]
+name = "varloop"
+version = "0.1.0"
+description = "用程式與圖表說明 Thinking Machines 的 variable-loop 模型 TML-d24-varloop-research"
+readme = "README.md"
+authors = [
+    { name = "Josh Hu", email = "josh.hu@yahoo.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+varloop = "varloop.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.9.8,<0.10.0"]
+build-backend = "uv_build"

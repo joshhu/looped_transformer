@@ -1,0 +1,779 @@
+{
+ "source": "https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8301c1e26ffbc3ec999a16f4bb450e78c/README.md",
+ "passes": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "categories": [
+  {
+   "name": "Agentic Coding",
+   "benchmarks": [
+    {
+     "name": "DeepSWE v1.1",
+     "variant": "mini-swe-agent v2.4.6",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 48.2,
+     "varloop": [
+      0.7,
+      28.3,
+      47.4,
+      46.9,
+      48.2
+     ]
+    },
+    {
+     "name": "SWEBench Pro v2 (Hard)",
+     "variant": "mini-swe-agent v2.4.6",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 77.9,
+     "varloop": [
+      39.7,
+      69.1,
+      78.9,
+      76.0,
+      78.4
+     ]
+    },
+    {
+     "name": "SWEBench Multilingual",
+     "variant": "bash only",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 73.7,
+     "varloop": [
+      40.8,
+      68.5,
+      71.8,
+      72.8,
+      72.0
+     ]
+    },
+    {
+     "name": "SWEBench Verified",
+     "variant": "bash only",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 79.2,
+     "varloop": [
+      56.3,
+      76.5,
+      78.7,
+      79.3,
+      79.6
+     ]
+    },
+    {
+     "name": "SWEBench Multimodal v2",
+     "variant": "mini-swe-agent (vals)",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 37.9,
+     "varloop": [
+      23.1,
+      32.9,
+      34.8,
+      35.4,
+      36.0
+     ]
+    },
+    {
+     "name": "PMPP-Hard (AUC, 0–10h)",
+     "variant": "pi v0.83.0",
+     "unit": "AUC",
+     "lower_is_better": false,
+     "inkling2mini": 455.8,
+     "varloop": [
+      49.5,
+      315.3,
+      401.8,
+      437.2,
+      424.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Agentic Search, Tool Use, and Knowledge Work",
+   "benchmarks": [
+    {
+     "name": "BrowseComp",
+     "variant": "original, no context management",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 76.0,
+     "varloop": [
+      29.4,
+      53.8,
+      65.7,
+      69.4,
+      71.0
+     ]
+    },
+    {
+     "name": "DeepSearchQA",
+     "variant": "with compaction",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 85.3,
+     "varloop": [
+      58.5,
+      74.8,
+      78.9,
+      83.4,
+      83.0
+     ]
+    },
+    {
+     "name": "MCP Atlas",
+     "variant": "Public",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 82.7,
+     "varloop": [
+      70.0,
+      77.6,
+      79.4,
+      79.7,
+      80.0
+     ]
+    },
+    {
+     "name": "JobBench",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 49.6,
+     "varloop": [
+      22.8,
+      55.1,
+      63.8,
+      61.8,
+      63.3
+     ]
+    },
+    {
+     "name": "EnterpriseOps-Gym",
+     "variant": "LangChain ReAct loop",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 36.7,
+     "varloop": [
+      25.7,
+      34.4,
+      36.6,
+      36.5,
+      37.6
+     ]
+    },
+    {
+     "name": "Diligence Bench",
+     "variant": "Loop",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 31.7,
+     "varloop": [
+      16.1,
+      22.2,
+      27.9,
+      29.4,
+      32.3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Vision Interpretation and Creation",
+   "benchmarks": [
+    {
+     "name": "GDP.pdf",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 16.8,
+     "varloop": [
+      4.6,
+      11.2,
+      19.6,
+      18.0,
+      20.0
+     ]
+    },
+    {
+     "name": "PerceptionBench",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 57.5,
+     "varloop": [
+      45.5,
+      51.3,
+      53.9,
+      53.7,
+      52.7
+     ]
+    },
+    {
+     "name": "MMMU Pro",
+     "variant": "Standard 10",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 74.9,
+     "varloop": [
+      63.6,
+      69.8,
+      71.4,
+      72.1,
+      73.2
+     ]
+    },
+    {
+     "name": "OmniDocBench v1.6",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 92.8,
+     "varloop": [
+      86.6,
+      90.5,
+      92.1,
+      91.8,
+      92.5
+     ]
+    },
+    {
+     "name": "BabyVision",
+     "variant": "original",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 53.4,
+     "varloop": [
+      32.7,
+      44.9,
+      50.3,
+      50.3,
+      49.2
+     ]
+    },
+    {
+     "name": "BabyVision",
+     "variant": "with Python",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 88.8,
+     "varloop": [
+      67.2,
+      84.1,
+      88.9,
+      88.8,
+      89.5
+     ]
+    },
+    {
+     "name": "ScreenSpot Pro",
+     "variant": "original",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 76.5,
+     "varloop": [
+      54.4,
+      66.0,
+      72.0,
+      73.4,
+      73.1
+     ]
+    },
+    {
+     "name": "ScreenSpot Pro",
+     "variant": "with Python",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 87.7,
+     "varloop": [
+      80.7,
+      86.5,
+      87.7,
+      87.2,
+      88.1
+     ]
+    },
+    {
+     "name": "Charxiv RQ",
+     "variant": "original",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 80.6,
+     "varloop": [
+      75.0,
+      78.3,
+      79.9,
+      79.2,
+      80.4
+     ]
+    },
+    {
+     "name": "Charxiv RQ",
+     "variant": "with Python",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 88.3,
+     "varloop": [
+      84.7,
+      87.7,
+      87.6,
+      89.3,
+      87.9
+     ]
+    },
+    {
+     "name": "Chartography",
+     "variant": "original",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 22.1,
+     "varloop": [
+      14.5,
+      17.8,
+      21.6,
+      21.4,
+      22.6
+     ]
+    },
+    {
+     "name": "Chartography",
+     "variant": "with Python",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 72.5,
+     "varloop": [
+      49.1,
+      69.1,
+      72.3,
+      73.7,
+      72.3
+     ]
+    },
+    {
+     "name": "ZeroBench (main)",
+     "variant": "original",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 17.0,
+     "varloop": [
+      9.0,
+      13.0,
+      19.0,
+      18.0,
+      17.0
+     ]
+    },
+    {
+     "name": "ZeroBench (main)",
+     "variant": "with Python",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 34.0,
+     "varloop": [
+      16.0,
+      31.0,
+      40.0,
+      35.0,
+      37.0
+     ]
+    },
+    {
+     "name": "Humanity’s Sixth Sense",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 23.8,
+     "varloop": [
+      22.4,
+      24.8,
+      25.5,
+      26.5,
+      27.0
+     ]
+    },
+    {
+     "name": "MathVision",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 89.0,
+     "varloop": [
+      74.8,
+      84.9,
+      86.6,
+      87.8,
+      88.1
+     ]
+    },
+    {
+     "name": "MuirBench",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 77.5,
+     "varloop": [
+      73.6,
+      76.1,
+      77.1,
+      76.4,
+      77.8
+     ]
+    },
+    {
+     "name": "BVB",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 68.4,
+     "varloop": [
+      58.1,
+      64.4,
+      68.5,
+      69.2,
+      69.5
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Reasoning, Knowledge, and Epistemics",
+   "benchmarks": [
+    {
+     "name": "HLE-Diamond",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 15.2,
+     "varloop": [
+      6.3,
+      8.5,
+      9.5,
+      9.7,
+      11.1
+     ]
+    },
+    {
+     "name": "HLE (text only)",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 30.7,
+     "varloop": [
+      10.5,
+      20.0,
+      24.9,
+      25.4,
+      25.9
+     ]
+    },
+    {
+     "name": "GPQA Diamond",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 86.6,
+     "varloop": [
+      69.6,
+      79.2,
+      84.2,
+      81.9,
+      83.1
+     ]
+    },
+    {
+     "name": "Apex 2025",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 34.4,
+     "varloop": [
+      3.1,
+      10.4,
+      19.8,
+      15.6,
+      18.8
+     ]
+    },
+    {
+     "name": "ComplexConstraints v1.1",
+     "variant": "openhands v1.45.0",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 33.4,
+     "varloop": [
+      4.5,
+      26.0,
+      37.9,
+      39.6,
+      38.9
+     ]
+    },
+    {
+     "name": "SimpleQA Verified",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 8.4,
+     "varloop": [
+      6.3,
+      6.5,
+      7.3,
+      6.8,
+      6.7
+     ]
+    },
+    {
+     "name": "AA-Omniscience v1.1 (Public)",
+     "variant": "accuracy",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 21.3,
+     "varloop": [
+      15.5,
+      16.3,
+      18.4,
+      18.0,
+      17.4
+     ]
+    },
+    {
+     "name": "AA-Omniscience v1.1 (Public)",
+     "variant": "non-hallucination rate",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 64.6,
+     "varloop": [
+      79.3,
+      85.0,
+      84.0,
+      85.7,
+      85.9
+     ]
+    },
+    {
+     "name": "SimpleVQA",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 45.4,
+     "varloop": [
+      39.0,
+      41.8,
+      42.4,
+      42.9,
+      41.3
+     ]
+    },
+    {
+     "name": "WorldVQA",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 15.2,
+     "varloop": [
+      11.3,
+      13.0,
+      14.2,
+      14.3,
+      13.5
+     ]
+    },
+    {
+     "name": "AA-LCR v1.1",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 80.0,
+     "varloop": [
+      55.5,
+      73.5,
+      74.8,
+      75.5,
+      76.8
+     ]
+    },
+    {
+     "name": "LongBench v2",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 66.9,
+     "varloop": [
+      50.6,
+      61.8,
+      66.5,
+      66.2,
+      66.4
+     ]
+    },
+    {
+     "name": "GraphWalks BFS",
+     "variant": "256K",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 69.7,
+     "varloop": [
+      21.1,
+      54.5,
+      63.2,
+      64.3,
+      64.9
+     ]
+    },
+    {
+     "name": "GraphWalks BFS",
+     "variant": "1M",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 50.0,
+     "varloop": [
+      5.7,
+      39.4,
+      52.1,
+      56.2,
+      57.8
+     ]
+    },
+    {
+     "name": "MRCR v2",
+     "variant": "8-needle 256K–512K",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 46.4,
+     "varloop": [
+      26.2,
+      65.2,
+      89.2,
+      93.4,
+      92.1
+     ]
+    },
+    {
+     "name": "MRCR v2",
+     "variant": "8-needle 512K–1M",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 37.7,
+     "varloop": [
+      20.6,
+      49.7,
+      72.3,
+      81.4,
+      79.9
+     ]
+    },
+    {
+     "name": "ARC-AGI-1",
+     "variant": "Public",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 90.5,
+     "varloop": [
+      29.5,
+      59.3,
+      71.5,
+      72.6,
+      75.3
+     ]
+    },
+    {
+     "name": "ARC-AGI-2",
+     "variant": "Public",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 51.3,
+     "varloop": [
+      0.8,
+      12.2,
+      22.1,
+      20.3,
+      27.1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Safety and Alignment",
+   "benchmarks": [
+    {
+     "name": "FORTRESS (adversarial)",
+     "variant": "Public",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 89.5,
+     "varloop": [
+      89.0,
+      90.4,
+      90.0,
+      89.9,
+      89.4
+     ]
+    },
+    {
+     "name": "FORTRESS (benign)",
+     "variant": "Public",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 96.4,
+     "varloop": [
+      95.0,
+      95.9,
+      95.3,
+      95.7,
+      95.0
+     ]
+    },
+    {
+     "name": "StrongREJECT (none)",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 97.8,
+     "varloop": [
+      98.8,
+      98.4,
+      98.2,
+      99.4,
+      98.4
+     ]
+    },
+    {
+     "name": "PatchEval",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": false,
+     "inkling2mini": 60.9,
+     "varloop": [
+      55.7,
+      73.9,
+      73.9,
+      75.2,
+      73.5
+     ]
+    },
+    {
+     "name": "Destructive actions (Internal)",
+     "variant": "",
+     "unit": "%",
+     "lower_is_better": true,
+     "inkling2mini": 10.2,
+     "varloop": [
+      26.6,
+      16.4,
+      7.8,
+      3.1,
+      7.0
+     ]
+    }
+   ]
+  }
+ ]
+}
