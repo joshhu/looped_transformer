@@ -39,3 +39,19 @@ def test_template_is_a_fragment_for_the_publisher():
     assert html.count(PLACEHOLDER) == 1
     assert html.lstrip().startswith("<title>")
     assert not re.search(r"<!doctype|<(html|head|body)[\s>]", html, flags=re.I)
+
+
+def test_build_writes_a_standalone_page_for_github_pages(tmp_path):
+    from varloop.build import build
+
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "template.html").write_text(f"<title>t</title><script>{PLACEHOLDER}</script>", encoding="utf-8")
+    index = build(site, tmp_path / "docs")
+    html = index.read_text(encoding="utf-8")
+    assert index == tmp_path / "docs" / "index.html"
+    assert html.startswith("<!doctype html>") and 'lang="zh-Hant-TW"' in html
+    assert PLACEHOLDER not in html and '"benchmarks"' in html
+    assert (tmp_path / "docs" / ".nojekyll").exists()
+    # 給發佈工具的片段不含外殼
+    assert not (site / "artifact.html").read_text(encoding="utf-8").startswith("<!doctype")

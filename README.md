@@ -4,13 +4,40 @@
 [TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research)：
 一個 24 層的多模態 MoE transformer，中間 12 層可以用同一組權重重複執行，重複幾圈在推論時才決定。
 
-成品是一個單一檔案的說明網頁 `site/index.html`，內容包含：
+**線上網頁：<https://joshhu.github.io/looped_transformer/>**
 
-- **迴圈怎麼運作**：可切換 1～6 圈的互動示意圖，以及從 llama.cpp 原始碼整理出來的跨圈機制
-  （每一圈都從前段輸出重新出發，上一圈的結果經 gain／forget 閘門當成訊息混入）。
-- **參數量驗算**：只讀 safetensors 檔頭（約 148KB），從張量形狀算出總參數、active 參數與每圈增量，和模型卡對照。
-- **官方評測**：模型卡 53 項評測在 1～5 圈的成績，換算成相對 3 圈的百分比來比較。
-- **DGX Spark 實測**：在真模型上用 1～6 圈各跑一輪，量速度與兩組自編合成題的正確率。
+[![迴圈示意圖：前段、可重複的中段、後段，以及跨圈傳遞的訊息](docs/preview-loop.png)](https://joshhu.github.io/looped_transformer/)
+
+## 網頁內容
+
+網頁是一份由上往下讀的圖解，共六個章節。所有數字都來自本庫 `data/` 裡的檔案，圖表可以用游標查看細節。
+
+| 章節 | 內容 | 可以操作的地方 |
+|---|---|---|
+| 迴圈怎麼運作 | 24 層分成前段 6 層、中段 12 層、後段 6 層，中段可重複執行。說明跨圈機制：每一圈都從前段輸出重新出發，上一圈的結果經過 rank 64 的 gain／forget 閘門當成訊息混進下一圈（整理自 llama.cpp 原始碼） | 切換 1～6 圈，示意圖與下方的層數、active 參數、實測速度會跟著變 |
+| 訓練時怎麼抽圈數 | midtraining 後半段以 1:2:6:2:1 的比例抽 1～5 圈，最後只用 3 圈做 post-training | |
+| 參數量驗算 | 只讀 safetensors 檔頭（約 148KB），從張量形狀算出總參數、active 參數與每圈增量，和模型卡的 26.4B／3.4B／約 1.0B 對照；另外拆解 19.5GB 的檔案由哪些精度組成 | 游標移到橫條上看佔比 |
+| 官方評測 | 模型卡 53 項評測在 1～5 圈的成績，換算成相對 3 圈的百分比，依類別畫成小圖；列出最依賴迴圈與最不受影響的各 12 項；並和固定 3 圈的 Inkling 2 Mini 比較 | 游標移到灰線上看是哪一項評測；用下拉選單逐項查看；最下方可展開完整表格 |
+| DGX Spark 實測 | 在真模型上用 1～6 圈各跑一輪：生成速度，以及兩組自編合成題在「直接作答」與「允許思考」兩種模式下的正確率 | 游標移到熱圖格子上看答對題數；可展開實際題目 |
+| 使用前要知道的事 | 研究用定位、硬體需求、圈數的設定方式，以及這份實測的侷限 | |
+
+![官方評測：各類別在 1～5 圈的成績，以 3 圈為 100%](docs/preview-benchmarks.png)
+
+主要的觀察：
+
+- 官方評測合併來看，只跑 1 圈時成績的中位數是 3 圈的 73%，2 圈回到 93%，4、5 圈只比 3 圈多約 1 個百分點。
+  最依賴迴圈的是代理式程式開發與超長 context 的任務，安全類幾乎不受影響。
+- 實測的生成速度從 1 圈的 68 tokens/s 降到 6 圈的 19 tokens/s，和每個 token 經過的層數幾乎成反比。
+- 不讓模型寫出推理時，圈數從 1 到 3 有明顯幫助（走 1 步的題目：15% → 63% → 88%），之後持平；
+  允許思考時，各圈數幾乎全對，多繞幾圈只是變慢。
+
+### 網頁怎麼產生與發佈
+
+網頁是單一個 HTML 檔，圖表用手寫的 SVG 與 HTML 繪製，沒有用任何圖表函式庫，支援深色模式與手機寬度。
+
+- `site/template.html` 是手寫的模板（版面、樣式、繪圖程式）。
+- `uv run varloop build` 把 `data/` 的 JSON 嵌進模板，輸出 `docs/index.html`。
+- GitHub Pages 設定為發佈 `main` 分支的 `docs/` 目錄，所以把重新產生的 `docs/index.html` 推上去，線上網頁就會更新。
 
 ## 安裝
 
@@ -25,10 +52,10 @@ uv sync
 ```bash
 uv run varloop fetch     # 下載模型卡、config.json 與 safetensors 檔頭到 data/raw/（固定在特定 commit）
 uv run varloop extract   # 解析評測表 → data/benchmarks.json；驗算參數量 → data/params.json
-uv run varloop build     # 產生 site/index.html（以及給發佈工具用的片段 site/artifact.html）
+uv run varloop build     # 產生 docs/index.html（GitHub Pages 發佈的就是這個檔案）
 ```
 
-`data/` 底下的檔案都已經放進版本庫，所以只想看網頁的話，直接用瀏覽器開 `site/index.html` 即可
+`data/` 底下的檔案都已經放進版本庫，所以只想在本機看網頁的話，直接用瀏覽器開 `docs/index.html` 即可
 （字型由 Google Fonts 載入，離線時會退回系統字型）。
 
 ## 在真模型上實測
@@ -95,7 +122,8 @@ src/varloop/
   cli.py        命令列入口
 data/raw/       模型卡、config.json、safetensors 檔頭的快照
 data/           解析與實測的結果（JSON）
-site/           template.html（手寫）與產生出來的 index.html、artifact.html
+site/           template.html（手寫的模板）
+docs/           產生出來的 index.html，由 GitHub Pages 發佈
 tests/
 ```
 

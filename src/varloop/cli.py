@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from . import DATA, RAW, SITE
+from . import DATA, DOCS, RAW
 
 
 def _write_json(path, obj) -> None:
@@ -53,7 +53,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fetch", help="下載模型卡、config 與 safetensors 檔頭").set_defaults(fn=cmd_fetch)
     sub.add_parser("extract", help="解析評測表、驗算參數量").set_defaults(fn=cmd_extract)
-    sub.add_parser("build", help=f"產生 {SITE.name}/index.html").set_defaults(fn=cmd_build)
+    sub.add_parser("build", help=f"產生 {DOCS.name}/index.html").set_defaults(fn=cmd_build)
     args = parser.parse_args()
     args.fn(args)
 
