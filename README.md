@@ -4,9 +4,9 @@
 [TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research)：
 一個 24 層的多模態 MoE transformer，中間 12 層可以用同一組權重重複執行，重複幾圈在推論時才決定。
 
-**線上網頁：<https://joshhu.github.io/looped_transformer/>**
+**線上網頁：<https://josh.hu/looped_transformer/>**
 
-[![迴圈示意圖：前段、可重複的中段、後段，以及跨圈傳遞的訊息](docs/preview-loop.png)](https://joshhu.github.io/looped_transformer/)
+[![迴圈示意圖：前段、可重複的中段、後段，以及跨圈傳遞的訊息](docs/preview-loop.png)](https://josh.hu/looped_transformer/)
 
 ## 網頁內容
 

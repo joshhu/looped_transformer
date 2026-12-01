@@ -11,5 +11,5 @@ DATA = ROOT / "data"
 RAW = DATA / "raw"
 SITE = ROOT / "site"   # 手寫的模板
 DOCS = ROOT / "docs"   # 產生出來的網頁，GitHub Pages 從這裡發佈
-PAGES_URL = "https://joshhu.github.io/looped_transformer/"
+PAGES_URL = "https://josh.hu/looped_transformer/"
 REPO_URL = "https://github.com/joshhu/looped_transformer"
